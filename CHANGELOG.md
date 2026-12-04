@@ -7,6 +7,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [1.6.0](https://github.com/adrienbricchi/waiting-for-moranis/releases/tag/1.6.0) - 2026-12-04
+### Added
+- Year-only announcements, entered on TMDB as January 1st
+### Changed
+- Android 14 minimum
+- Month-only dates in the numeric month and year format
+- Animated list updates
+- Smaller app
+- Libraries update
+### Fixed
+- Movies and shows refreshed only once per app launch
+- Wrong item selected on a long press during a search
+- Added items unticked after scrolling in the add dialogs
+- Settings title under the status bar on Android 15+
+
+
 ## [1.5.0](https://github.com/adrienbricchi/waiting-for-moranis/releases/tag/1.5.0) - 2026-10-04
 ### Added
 - Release dates known only to the month or the year
