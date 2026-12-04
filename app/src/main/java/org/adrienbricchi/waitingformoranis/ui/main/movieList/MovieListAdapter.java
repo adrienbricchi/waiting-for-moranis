@@ -184,6 +184,16 @@ public class MovieListAdapter extends ListAdapter<Movie, MovieViewHolder> {
     // <editor-fold desc="Utils">
 
 
+    /**
+     * Computed from the search, as the displayed list only updates once the asynchronous diff completes.
+     */
+    public @NonNull List<String> getVisibleIds() {
+        return getFilteredDataSet().stream()
+                                   .map(Movie::getId)
+                                   .collect(toList());
+    }
+
+
     private @NonNull List<Movie> getFilteredDataSet() {
 
         if (TextUtils.isEmpty(currentSearch)) {

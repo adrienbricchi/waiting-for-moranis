@@ -162,6 +162,16 @@ public class ShowListAdapter extends ListAdapter<Show, ShowViewHolder> {
     }
 
 
+    /**
+     * Computed from the search, as the displayed list only updates once the asynchronous diff completes.
+     */
+    public @NonNull List<String> getVisibleIds() {
+        return getFilteredDataSet().stream()
+                                   .map(Show::getId)
+                                   .collect(toList());
+    }
+
+
     private @NonNull List<Show> getFilteredDataSet() {
 
         if (TextUtils.isEmpty(currentSearch)) {

@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - Movies and shows refreshed only once per app launch
 - Wrong item selected on a long press during a search
+- Items hidden by a search deleted along with the selected ones
 - Added items unticked after scrolling in the add dialogs
 - Settings title under the status bar on Android 15+
 
