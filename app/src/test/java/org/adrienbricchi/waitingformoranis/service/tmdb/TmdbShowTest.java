@@ -250,4 +250,17 @@ public class TmdbShowTest {
         assertNull(tvShow.getNextEpisodeAirDate());
     }
 
+
+    @Test
+    public void farJanuaryFirstNextEpisodeIsTheYear() {
+        TmdbShow tvShow = new ObjectMapper().readValue(
+                "{\"id\":1399,\"next_episode_to_air\":{\"air_date\":\"2099-01-01\",\"episode_number\":1,\"season_number\":9}}",
+                TmdbShow.class
+        );
+
+        assertEquals(FuzzyDate.parse("2099"), tvShow.getNextEpisodeAirDate());
+        assertEquals(1, tvShow.getNextEpisodeNumber());
+        assertEquals(9, tvShow.getNextEpisodeSeasonNumber());
+    }
+
 }

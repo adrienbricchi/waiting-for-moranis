@@ -56,7 +56,7 @@ public class TmdbShow extends Show {
 
         @JsonProperty("air_date")
         private void parseAirDate(String date) {
-            airDate = FuzzyDate.parse(date);
+            airDate = TmdbDates.parse(date);
         }
 
     }
@@ -77,7 +77,7 @@ public class TmdbShow extends Show {
 
     @JsonAlias("first_air_date")
     private void setReleaseDate(String date) {
-        releaseDate = FuzzyDate.parse(date);
+        releaseDate = TmdbDates.parse(date);
     }
 
 
