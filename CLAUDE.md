@@ -8,7 +8,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 using The Movie Database (TMDB) API, and optionally mirrors them as all-day events in a Google Calendar.
 
 - Package: `org.adrienbricchi.waitingformoranis`, main branch: `develop`.
-- Pure Java 17 sources, Lombok for models.
+- Pure Java 21 sources, Lombok for models.
+  With `minSdk` 34, Java 21 language features are fine but newer library APIs (e.g. `List.getFirst`, API 35) are not: lint flags them as `NewApi`.
 - Plugin and library versions live in the version catalog `gradle/libs.versions.toml`; read them there rather than trusting a copy.
   Jackson and JUnit are pinned through their BOMs. Dependabot (`.github/dependabot.yml`) opens monthly grouped update PRs against `develop`.
 
