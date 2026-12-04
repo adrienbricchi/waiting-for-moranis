@@ -36,7 +36,6 @@
     <string name="delete">Delete</string>
     <string name="disabled">Disabled</string>
 
-    <string name="movie_list">Movie list</string>
     <string name="hashtagged_movie">%s #movie</string>
     <string name="next_episode_code_date">s%02de%02d : %s</string>
     <string name="title_episode_code">%s - s%02de%02d</string>

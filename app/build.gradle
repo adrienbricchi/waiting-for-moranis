@@ -105,8 +105,6 @@ dependencies {
     implementation libs.glide
     implementation libs.play.services.oss.licenses
 
-    implementation libs.navigation.fragment
-    implementation libs.navigation.ui
     implementation libs.fragment
     implementation libs.appcompat
     implementation libs.coordinatorlayout
