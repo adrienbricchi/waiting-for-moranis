@@ -3,6 +3,7 @@ agp = "9.5.3"
 oss-licenses-plugin = "0.13.0"
 lombok = "1.18.48"
 room = "2.8.5"
+icu4j = "77.1"
 sqlite-bundled = "2.7.1"
 jackson = "3.3.0"
 okhttp = "5.5.1"
@@ -27,6 +28,7 @@ lombok = { module = "org.projectlombok:lombok", version.ref = "lombok" }
 room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
 room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
 room-testing = { module = "androidx.room:room-testing", version.ref = "room" }
+icu4j = { module = "com.ibm.icu:icu4j", version.ref = "icu4j" }
 sqlite-bundled-jvm = { module = "androidx.sqlite:sqlite-bundled-jvm", version.ref = "sqlite-bundled" }
 jackson-bom = { module = "tools.jackson:jackson-bom", version.ref = "jackson" }
 jackson-core = { module = "tools.jackson.core:jackson-core" }

@@ -35,8 +35,7 @@ import static java.time.temporal.ChronoUnit.*;
 import static java.time.format.FormatStyle.FULL;
 import static java.time.format.FormatStyle.SHORT;
 import static java.util.Arrays.asList;
-import static java.util.Locale.FRANCE;
-import static java.util.Locale.US;
+import static java.util.Locale.*;
 import static org.adrienbricchi.waitingformoranis.models.Release.Type.THEATRICAL;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -155,8 +154,11 @@ public class FuzzyDateTest {
     public void format() {
         assertEquals("Thursday, March 4, 2027", FuzzyDate.parse("2027-03-04").format(FULL, US));
         assertEquals("04/03/2027", FuzzyDate.parse("2027-03-04").format(SHORT, FRANCE));
-        assertEquals("March 2027", FuzzyDate.parse("2027-03").format(FULL, US));
-        assertEquals("mars 2027", FuzzyDate.parse("2027-03").format(SHORT, FRANCE));
+        assertEquals("03/2027", FuzzyDate.parse("2027-03").format(FULL, US));
+        assertEquals("03/2027", FuzzyDate.parse("2027-03").format(SHORT, FRANCE));
+        assertEquals("2027/03", FuzzyDate.parse("2027-03").format(SHORT, JAPAN));
+        assertEquals("03.2027", FuzzyDate.parse("2027-03").format(SHORT, GERMANY));
+        assertEquals("2027. 3.", FuzzyDate.parse("2027-03").format(SHORT, KOREA));
         assertEquals("2028", FuzzyDate.parse("2028").format(FULL, US));
     }
 

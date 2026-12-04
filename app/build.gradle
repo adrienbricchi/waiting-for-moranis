@@ -95,6 +95,7 @@ dependencies {
     annotationProcessor libs.room.compiler
     testImplementation libs.room.testing
     testImplementation libs.sqlite.bundled.jvm
+    testImplementation libs.icu4j
 
     implementation platform(libs.jackson.bom)
     implementation libs.jackson.core

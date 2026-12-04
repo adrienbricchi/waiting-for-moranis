@@ -33,7 +33,6 @@ import org.adrienbricchi.waitingformoranis.models.Show;
 import org.adrienbricchi.waitingformoranis.service.persistence.CustomTypeConverters;
 import org.adrienbricchi.waitingformoranis.utils.ReleaseUtils;
 
-import java.time.OffsetDateTime;
 import java.util.*;
 
 import static java.util.stream.Collectors.toSet;
@@ -62,7 +61,7 @@ class TmdbMovie extends Movie {
 
     @JsonAlias("release_date")
     private void setReleaseDate(String date) {
-        releaseDate = FuzzyDate.parse(date);
+        releaseDate = TmdbDates.parse(date);
     }
 
 
@@ -132,7 +131,7 @@ class TmdbMovie extends Movie {
 
             @JsonProperty("release_date")
             private void parseReleaseDate(String date) {
-                releaseDate = FuzzyDate.of(OffsetDateTime.parse(date).toLocalDate());
+                releaseDate = TmdbDates.parse(date);
             }
 
 
