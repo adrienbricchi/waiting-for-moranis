@@ -8,8 +8,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 using The Movie Database (TMDB) API, and optionally mirrors them as all-day events in a Google Calendar.
 
 - Package: `org.adrienbricchi.waitingformoranis`, main branch: `develop`.
-- Pure Java 17 sources (the Kotlin plugin is applied only for `-ktx` AndroidX dependencies), Lombok for models.
-- Library versions live inline in `app/build.gradle` and root `build.gradle` (no version catalog); read them there rather than trusting a copy.
+- Pure Java 17 sources, Lombok for models.
+- Plugin and library versions live in the version catalog `gradle/libs.versions.toml`; read them there rather than trusting a copy.
+  Jackson and JUnit are pinned through their BOMs. Dependabot (`.github/dependabot.yml`) opens monthly grouped update PRs against `develop`.
 
 ## Setup
 
