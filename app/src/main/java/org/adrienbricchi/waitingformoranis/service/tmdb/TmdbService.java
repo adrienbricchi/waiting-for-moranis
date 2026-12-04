@@ -104,6 +104,11 @@ public class TmdbService {
     // </editor-fold desc="Constructor">
 
 
+    static boolean isRecentlyRefreshed(@Nullable Long lastRequestMillis, long nowMillis) {
+        return (lastRequestMillis != null) && (nowMillis < lastRequestMillis + DELAY_TIMEOUT_MS);
+    }
+
+
     public @NonNull Uri getEditReleaseDatesUrl(@NonNull Movie movie) {
         return new Uri.Builder()
                 .scheme(HTTPS).authority(WEB_URL)
@@ -218,9 +223,7 @@ public class TmdbService {
 
         // Delay test
 
-        if (Optional.ofNullable(sDelaySinceLastRequest.get(oldMovie.getId()))
-                    .filter(t -> t < currentTimeMillis() + DELAY_TIMEOUT_MS)
-                    .isPresent()) {
+        if (isRecentlyRefreshed(sDelaySinceLastRequest.get(oldMovie.getId()), currentTimeMillis())) {
 
             Log.i(LOG_TAG, format("getMovie postponed id:%s, timeout delay not yet finished", oldMovie.getId()));
             return null;
@@ -292,9 +295,7 @@ public class TmdbService {
 
         // Delay test
 
-        if (Optional.ofNullable(sDelaySinceLastRequest.get(id))
-                    .filter(t -> t < currentTimeMillis() + DELAY_TIMEOUT_MS)
-                    .isPresent()) {
+        if (isRecentlyRefreshed(sDelaySinceLastRequest.get(id), currentTimeMillis())) {
 
             Log.i(LOG_TAG, format("getShow postponed id:%s, timeout delay not yet finished", id));
             return null;
