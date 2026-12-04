@@ -19,11 +19,9 @@
 
 package org.adrienbricchi.waitingformoranis.ui.preferences;
 
-import android.content.Intent;
 import android.os.Bundle;
 import androidx.annotation.Keep;
 import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 import androidx.preference.*;
 import org.adrienbricchi.waitingformoranis.service.google.CalendarService;
 import org.adrienbricchi.waitingformoranis.service.tmdb.TmdbService;
@@ -49,6 +47,12 @@ public class SettingsFragment extends PreferenceFragmentCompat {
     @Override
     public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
         setPreferencesFromResource(preferences, rootKey);
+
+        getParentFragmentManager().setFragmentResultListener(
+                GoogleCalendarOnboardingDialogFragment.REQUEST_KEY,
+                this,
+                (requestKey, result) -> CalendarService.init(getActivity()).ifPresent(CalendarService::askPermissions)
+        );
 
         if (getActivity() == null) { return; }
 
@@ -91,19 +95,6 @@ public class SettingsFragment extends PreferenceFragmentCompat {
     public void onResume() {
         super.onResume();
         buildGoogleCalendarPref();
-    }
-
-
-    @Override
-    public void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-
-        if (requestCode == CalendarService.PERMISSION_REQUEST_CODE) {
-            buildGoogleCalendarPref();
-        } else if (requestCode == GoogleCalendarOnboardingDialogFragment.REQUEST_CODE) {
-            CalendarService.init(getActivity())
-                           .ifPresent(CalendarService::askPermissions);
-        }
     }
 
 
@@ -184,7 +175,6 @@ public class SettingsFragment extends PreferenceFragmentCompat {
 
     private void showGoogleCalendarOnboarding() {
         GoogleCalendarOnboardingDialogFragment fragment = new GoogleCalendarOnboardingDialogFragment();
-        fragment.setTargetFragment(this, GoogleCalendarOnboardingDialogFragment.REQUEST_CODE);
         fragment.show(getParentFragmentManager(), GoogleCalendarOnboardingDialogFragment.TAG);
     }
 

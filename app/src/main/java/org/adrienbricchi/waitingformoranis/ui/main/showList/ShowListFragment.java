@@ -190,7 +190,7 @@ public class ShowListFragment extends Fragment implements SearchEventListener {
 
                                    @Override
                                    public int getPosition() {
-                                       return binding.showListRecyclerView.getChildViewHolder(v).getAdapterPosition();
+                                       return binding.showListRecyclerView.getChildViewHolder(v).getBindingAdapterPosition();
                                    }
 
 
@@ -216,9 +216,6 @@ public class ShowListFragment extends Fragment implements SearchEventListener {
                 // Inflate a menu resource providing context menu items
                 MenuInflater inflater = mode.getMenuInflater();
                 inflater.inflate(R.menu.action_mode, menu);
-
-                Optional.ofNullable(getActivity())
-                        .ifPresent(a -> a.getWindow().setStatusBarColor(getActivity().getColor(R.color.black)));
 
                 return true;
             }
@@ -290,9 +287,6 @@ public class ShowListFragment extends Fragment implements SearchEventListener {
             public void onDestroyActionMode(ActionMode mode) {
                 Log.i(LOG_TAG, "On destroy action mode");
                 adapter.getSelectionTracker().clearSelection();
-
-                Optional.ofNullable(getActivity())
-                        .ifPresent(a -> a.getWindow().setStatusBarColor(getActivity().getColor(R.color.statusBarColor)));
 
                 actionMode = null;
             }

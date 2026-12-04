@@ -30,7 +30,6 @@ import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.inputmethod.InputMethodManager;
 import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 import androidx.fragment.app.DialogFragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import lombok.Setter;
@@ -98,17 +97,19 @@ public class AddMovieDialogFragment extends DialogFragment {
 
         AlertDialog dialog = builder.create();
         Optional.ofNullable(dialog.getWindow())
-                .ifPresent(w -> w.getAttributes().gravity = Gravity.TOP);
+                .ifPresent(w -> {
+                    w.getAttributes().gravity = Gravity.TOP;
+                    w.setSoftInputMode(SOFT_INPUT_STATE_VISIBLE);
+                });
 
         return dialog;
     }
 
 
     @Override
-    public void onActivityCreated(@Nullable Bundle savedInstanceState) {
-        super.onActivityCreated(savedInstanceState);
+    public void onStart() {
+        super.onStart();
         binding.searchAppCompatEditText.requestFocus();
-        getDialog().getWindow().setSoftInputMode(SOFT_INPUT_STATE_VISIBLE);
     }
 
 
