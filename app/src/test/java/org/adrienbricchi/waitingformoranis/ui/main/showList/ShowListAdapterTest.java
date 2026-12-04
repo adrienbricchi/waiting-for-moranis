@@ -26,6 +26,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 
 public class ShowListAdapterTest {
@@ -68,6 +69,19 @@ public class ShowListAdapterTest {
         adapter.setCurrentSearch("");
 
         assertEquals(List.of("1", "2", "3", "4"), adapter.getVisibleIds());
+    }
+
+
+    @Test
+    public void idAtPosition() {
+        assertEquals("2", adapter.getShowId(1));
+    }
+
+
+    @Test
+    public void idOutsideTheListIsNull() {
+        assertNull(adapter.getShowId(-1));
+        assertNull(adapter.getShowId(4));
     }
 
 

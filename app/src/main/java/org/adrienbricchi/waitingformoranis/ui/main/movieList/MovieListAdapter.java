@@ -215,10 +215,12 @@ public class MovieListAdapter extends ListAdapter<Movie, MovieViewHolder> {
     }
 
 
+    /**
+     * @return null for a position outside the list, like the NO_POSITION of a row still animating out after a deletion.
+     */
     @Nullable String getMovieId(int position) {
-        return Optional.ofNullable(getCurrentList().get(position))
-                       .map(Movie::getId)
-                       .orElse(null);
+        List<Movie> currentList = getCurrentList();
+        return ((position >= 0) && (position < currentList.size())) ? currentList.get(position).getId() : null;
     }
 
 
