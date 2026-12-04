@@ -28,7 +28,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.recyclerview.selection.SelectionTracker;
 import androidx.recyclerview.widget.RecyclerView;
-import com.squareup.picasso3.Picasso;
+import com.bumptech.glide.Glide;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.RequiredArgsConstructor;
@@ -89,10 +89,10 @@ public class MovieListAdapter extends RecyclerView.Adapter<MovieViewHolder> {
         Locale currentLocale = ReleaseUtils.countryLocale(Locale.getDefault().getCountry());
         Release release = ReleaseUtils.getRelease(currentMovie, currentLocale);
 
-        new Picasso.Builder(currentContext).build()
-                                           .load(filteredDataSet.get(position).getImageUrl())
-                                           .placeholder(ic_local_movies_color_background_48dp)
-                                           .into(holder.binding.coverImageView);
+        Glide.with(holder.binding.coverImageView)
+             .load(filteredDataSet.get(position).getImageUrl())
+             .placeholder(ic_local_movies_color_background_48dp)
+             .into(holder.binding.coverImageView);
 
         holder.binding.coverImageView.setContentDescription(currentMovie.getTitle());
         holder.binding.titleTextView.setText(currentMovie.getTitle());
