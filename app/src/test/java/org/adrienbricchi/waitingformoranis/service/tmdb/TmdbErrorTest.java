@@ -19,9 +19,8 @@
 
 package org.adrienbricchi.waitingformoranis.service.tmdb;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.ObjectMapper;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -38,7 +37,7 @@ public class TmdbErrorTest {
 
 
     @Test
-    public void parse() throws JsonProcessingException {
+    public void parse() {
 
         TmdbError error = new ObjectMapper().readValue(TMDB_ERROR_FULL_EXAMPLE, TmdbError.class);
 

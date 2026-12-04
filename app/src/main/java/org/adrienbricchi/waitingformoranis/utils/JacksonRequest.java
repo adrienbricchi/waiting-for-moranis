@@ -25,9 +25,9 @@ import com.android.volley.ParseError;
 import com.android.volley.Request;
 import com.android.volley.Response;
 import com.android.volley.toolbox.HttpHeaderParser;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 
 import java.io.UnsupportedEncodingException;
 
@@ -76,7 +76,7 @@ public class JacksonRequest<T> extends Request<T> {
                     null
             );
         }
-        catch (UnsupportedEncodingException | JsonProcessingException e) {
+        catch (UnsupportedEncodingException | JacksonException e) {
             return Response.error(new ParseError(e));
         }
     }

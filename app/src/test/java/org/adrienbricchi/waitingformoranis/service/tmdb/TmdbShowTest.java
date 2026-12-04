@@ -19,10 +19,9 @@
 
 package org.adrienbricchi.waitingformoranis.service.tmdb;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.adrienbricchi.waitingformoranis.models.FuzzyDate;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.ObjectMapper;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -240,7 +239,7 @@ public class TmdbShowTest {
 
 
     @Test
-    public void parse() throws JsonProcessingException {
+    public void parse() {
         TmdbShow tvShow = new ObjectMapper().readValue(TMDB_SHOW_FULL_EXAMPLE, TmdbShow.class);
 
         assertEquals("1399", tvShow.getId());

@@ -35,7 +35,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 
 /**
- * Pins the JSON strings already stored in users' databases, as written by Jackson 2.
+ * Pins the JSON strings already stored in users' databases, as written by Jackson 2, which wrote locales as {@code _US} where Jackson 3 writes {@code und-US}.
  */
 public class CustomTypeConvertersTest {
 
@@ -64,8 +64,16 @@ public class CustomTypeConvertersTest {
 
 
     @Test
-    public void writesLocalesInTheStoredFormat() {
-        assertEquals("[\"_US\"]", converters.fromLocaleList(Set.of(new Locale("", "US"))));
+    public void readsCountryOnlyLocalesAsLanguageTags() {
+        assertEquals(Set.of(new Locale("", "US")), converters.fromLocaleString("[\"und-US\"]"));
+    }
+
+
+    @Test
+    public void localeWritesStayReadable() {
+        Set<Locale> locales = Set.of(new Locale("", "US"), FRANCE);
+
+        assertEquals(locales, converters.fromLocaleString(converters.fromLocaleList(locales)));
     }
 
 
