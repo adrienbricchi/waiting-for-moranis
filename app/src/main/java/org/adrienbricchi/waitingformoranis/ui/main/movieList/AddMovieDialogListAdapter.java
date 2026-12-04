@@ -31,6 +31,7 @@ import lombok.EqualsAndHashCode;
 import org.adrienbricchi.waitingformoranis.databinding.AddMovieListCellBinding;
 import org.adrienbricchi.waitingformoranis.models.Movie;
 import org.adrienbricchi.waitingformoranis.service.persistence.AppDatabase;
+import org.adrienbricchi.waitingformoranis.utils.BackgroundExecutor;
 
 import java.util.*;
 
@@ -64,15 +65,18 @@ public class AddMovieDialogListAdapter extends RecyclerView.Adapter<AddMovieDial
             super(binding.getRoot());
             this.currentMovie = null;
             this.binding = binding;
-            this.listener = (buttonView, isChecked) ->
-                    new Thread(() -> {
-                        AppDatabase database = AppDatabase.getDatabase(buttonView.getContext());
-                        if (isChecked) {
-                            database.movieDao().add(currentMovie);
-                        } else {
-                            database.movieDao().remove(currentMovie.getId());
-                        }
-                    }).start();
+            this.listener = (buttonView, isChecked) -> {
+                Context context = buttonView.getContext().getApplicationContext();
+                Movie movie = currentMovie;
+                BackgroundExecutor.execute(() -> {
+                    AppDatabase database = AppDatabase.getDatabase(context);
+                    if (isChecked) {
+                        database.movieDao().add(movie);
+                    } else {
+                        database.movieDao().remove(movie.getId());
+                    }
+                });
+            };
         }
     }
 

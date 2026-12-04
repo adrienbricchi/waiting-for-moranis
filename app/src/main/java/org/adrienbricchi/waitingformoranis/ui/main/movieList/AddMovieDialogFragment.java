@@ -23,7 +23,6 @@ import android.app.AlertDialog;
 import android.app.Dialog;
 import android.content.DialogInterface;
 import android.os.Bundle;
-import android.os.Handler;
 import android.util.Log;
 import android.view.Gravity;
 import android.view.KeyEvent;
@@ -43,7 +42,6 @@ import java.util.Optional;
 import java.util.Set;
 
 import static android.content.Context.INPUT_METHOD_SERVICE;
-import static android.os.Looper.getMainLooper;
 import static android.view.View.GONE;
 import static android.view.View.VISIBLE;
 import static android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE;
@@ -131,17 +129,17 @@ public class AddMovieDialogFragment extends DialogFragment {
         Optional.ofNullable((InputMethodManager) getActivity().getSystemService(INPUT_METHOD_SERVICE))
                 .ifPresent(in -> in.hideSoftInputFromWindow(binding.searchAppCompatEditText.getWindowToken(), 0));
 
-        new Thread(() -> TmdbService.init(getActivity())
-                                    .ifPresent(t -> t.searchMovie(
-                                            searchTerm,
-                                            movies -> {
-                                                adapter.getDataSet().clear();
-                                                adapter.getDataSet().addAll(movies);
-                                                binding.addMovieListRecyclerView.setVisibility(VISIBLE);
-                                                new Handler(getMainLooper()).post(() -> adapter.notifyDataSetChanged());
-                                            },
-                                            error -> Log.e(LOG_TAG, "That didn't work! " + error.getMessage())
-                                    ))).start();
+        TmdbService.init(getActivity())
+                   .ifPresent(t -> t.searchMovie(
+                           searchTerm,
+                           movies -> {
+                               adapter.getDataSet().clear();
+                               adapter.getDataSet().addAll(movies);
+                               binding.addMovieListRecyclerView.setVisibility(VISIBLE);
+                               adapter.notifyDataSetChanged();
+                           },
+                           error -> Log.e(LOG_TAG, "That didn't work! " + error.getMessage())
+                   ));
     }
 
 }

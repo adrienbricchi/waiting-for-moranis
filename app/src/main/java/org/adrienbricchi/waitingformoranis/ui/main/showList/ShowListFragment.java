@@ -22,7 +22,6 @@ package org.adrienbricchi.waitingformoranis.ui.main.showList;
 import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;
-import android.os.Handler;
 import android.util.Log;
 import android.view.*;
 import androidx.annotation.NonNull;
@@ -41,12 +40,12 @@ import org.adrienbricchi.waitingformoranis.service.persistence.AppDatabase;
 import org.adrienbricchi.waitingformoranis.service.tmdb.TmdbService;
 import org.adrienbricchi.waitingformoranis.ui.main.MainActivity;
 import org.adrienbricchi.waitingformoranis.ui.main.SearchEventListener;
+import org.adrienbricchi.waitingformoranis.utils.BackgroundExecutor;
 
 import java.util.*;
 import java.util.stream.StreamSupport;
 
 import static android.content.Intent.ACTION_VIEW;
-import static android.os.Looper.getMainLooper;
 import static androidx.recyclerview.selection.ItemKeyProvider.SCOPE_MAPPED;
 import static androidx.recyclerview.selection.StorageStrategy.createStringStorage;
 import static java.util.stream.Collectors.toList;
@@ -338,7 +337,7 @@ public class ShowListFragment extends Fragment implements SearchEventListener {
 
 
     private void onPullToRefresh() {
-        new Thread(() -> {
+        BackgroundExecutor.execute(() -> {
 
             AppDatabase database = AppDatabase.getDatabase(getContext());
             Map<String, Show> oldShowsMap = database.showDao()
@@ -364,7 +363,7 @@ public class ShowListFragment extends Fragment implements SearchEventListener {
                                                    .map(t -> t.getShow(i))
                                                    .orElse(null))
                               .filter(Objects::nonNull)
-                              .peek(m -> new Handler(getMainLooper()).post(() -> {
+                              .peek(m -> BackgroundExecutor.postToMain(this, () -> {
                                   // Adding shows to the list,
                                   // on-the-fly, without going through the DB
                                   adapter.getDataSet().add(adapter.getDataSet().size(), m);
@@ -428,9 +427,9 @@ public class ShowListFragment extends Fragment implements SearchEventListener {
 
             refreshedShows.forEach(s -> database.showDao().update(s));
 
-            new Handler(getMainLooper()).post(this::refreshListFromDb);
+            BackgroundExecutor.postToMain(this, this::refreshListFromDb);
 
-        }).start();
+        });
     }
 
 
@@ -440,7 +439,7 @@ public class ShowListFragment extends Fragment implements SearchEventListener {
 
 
     private void refreshListFromDb(boolean disableSpinnerOnCompletion) {
-        new Thread(() -> {
+        BackgroundExecutor.execute(() -> {
 
             AppDatabase database = AppDatabase.getDatabase(getContext());
             List<Show> shows = database.showDao().getAll();
@@ -449,7 +448,7 @@ public class ShowListFragment extends Fragment implements SearchEventListener {
             adapter.getDataSet().clear();
             adapter.getDataSet().addAll(shows);
 
-            new Handler(getMainLooper()).post(() -> {
+            BackgroundExecutor.postToMain(this, () -> {
 
                 Bundle result = new Bundle();
                 result.putInt(FRAGMENT_RESULT_SHOWS_COUNT, adapter.getDataSet().size());
@@ -460,14 +459,14 @@ public class ShowListFragment extends Fragment implements SearchEventListener {
                 binding.showListSwipeRefreshLayout.setRefreshing(!disableSpinnerOnCompletion);
             });
 
-        }).start();
+        });
     }
 
 
     private void deleteShows(@NonNull Spliterator<String> showIdsIterator) {
         List<String> selectedIds = StreamSupport.stream(showIdsIterator, false).collect(toList());
 
-        new Thread(() -> {
+        BackgroundExecutor.execute(() -> {
 
             AppDatabase database = AppDatabase.getDatabase(getContext());
             CalendarService.init(getActivity())
@@ -479,9 +478,9 @@ public class ShowListFragment extends Fragment implements SearchEventListener {
                                                           database.showDao().remove(s.getId());
                                                       }));
 
-            new Handler(getMainLooper()).post(this::refreshListFromDb);
+            BackgroundExecutor.postToMain(this, this::refreshListFromDb);
 
-        }).start();
+        });
     }
 
 
