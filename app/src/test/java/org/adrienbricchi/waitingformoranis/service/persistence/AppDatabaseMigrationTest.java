@@ -145,10 +145,10 @@ public class AppDatabaseMigrationTest {
 
     private void createSchema(int version) throws IOException {
         for (JsonNode entity : readSchema(version).get("entities")) {
-            String tableName = entity.get("tableName").asText();
-            SQLite.execSQL(connection, entity.get("createSql").asText().replace("${TABLE_NAME}", tableName));
+            String tableName = entity.get("tableName").asString();
+            SQLite.execSQL(connection, entity.get("createSql").asString().replace("${TABLE_NAME}", tableName));
             for (JsonNode index : entity.get("indices")) {
-                SQLite.execSQL(connection, index.get("createSql").asText().replace("${TABLE_NAME}", tableName));
+                SQLite.execSQL(connection, index.get("createSql").asString().replace("${TABLE_NAME}", tableName));
             }
         }
     }
@@ -156,18 +156,18 @@ public class AppDatabaseMigrationTest {
 
     private void assertSchema(int version) throws IOException {
         for (JsonNode entity : readSchema(version).get("entities")) {
-            String tableName = entity.get("tableName").asText();
+            String tableName = entity.get("tableName").asString();
 
             Set<String> primaryKey = new HashSet<>();
-            entity.get("primaryKey").get("columnNames").forEach(c -> primaryKey.add(c.asText()));
+            entity.get("primaryKey").get("columnNames").forEach(c -> primaryKey.add(c.asString()));
 
             Set<String> expectedColumns = new HashSet<>();
             entity.get("fields").forEach(f -> expectedColumns.add(String.join(
                     " ",
-                    f.get("columnName").asText(),
-                    f.get("affinity").asText(),
+                    f.get("columnName").asString(),
+                    f.get("affinity").asString(),
                     f.path("notNull").asBoolean() ? "NOT NULL" : "NULL",
-                    primaryKey.contains(f.get("columnName").asText()) ? "PK" : "-"
+                    primaryKey.contains(f.get("columnName").asString()) ? "PK" : "-"
             )));
 
             Set<String> actualColumns = new HashSet<>();
@@ -185,7 +185,7 @@ public class AppDatabaseMigrationTest {
             assertEquals(expectedColumns, actualColumns, tableName);
 
             Set<String> expectedIndices = new HashSet<>();
-            entity.get("indices").forEach(i -> expectedIndices.add(i.get("name").asText()));
+            entity.get("indices").forEach(i -> expectedIndices.add(i.get("name").asString()));
 
             Set<String> actualIndices = new HashSet<>();
             try (SQLiteStatement statement = connection.prepare("PRAGMA index_list(`" + tableName + "`)")) {

@@ -31,6 +31,7 @@ import static java.util.Locale.FRANCE;
 import static java.util.Locale.US;
 import static org.adrienbricchi.waitingformoranis.models.Release.Type.DIGITAL;
 import static org.adrienbricchi.waitingformoranis.models.Release.Type.THEATRICAL;
+import static org.adrienbricchi.waitingformoranis.utils.ReleaseUtils.countryLocale;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 
@@ -59,19 +60,19 @@ public class CustomTypeConvertersTest {
 
     @Test
     public void readsStoredCountryOnlyLocales() {
-        assertEquals(Set.of(new Locale("", "US"), new Locale("", "FR")), converters.fromLocaleString("[\"_US\",\"_FR\"]"));
+        assertEquals(Set.of(countryLocale("US"), countryLocale("FR")), converters.fromLocaleString("[\"_US\",\"_FR\"]"));
     }
 
 
     @Test
     public void readsCountryOnlyLocalesAsLanguageTags() {
-        assertEquals(Set.of(new Locale("", "US")), converters.fromLocaleString("[\"und-US\"]"));
+        assertEquals(Set.of(countryLocale("US")), converters.fromLocaleString("[\"und-US\"]"));
     }
 
 
     @Test
     public void localeWritesStayReadable() {
-        Set<Locale> locales = Set.of(new Locale("", "US"), FRANCE);
+        Set<Locale> locales = Set.of(countryLocale("US"), FRANCE);
 
         assertEquals(locales, converters.fromLocaleString(converters.fromLocaleList(locales)));
     }
@@ -79,7 +80,7 @@ public class CustomTypeConvertersTest {
 
     @Test
     public void releaseWritesStayReadable() {
-        Release release = new Release(THEATRICAL, FuzzyDate.parse("2027-03"), new Locale("", "US"), null);
+        Release release = new Release(THEATRICAL, FuzzyDate.parse("2027-03"), countryLocale("US"), null);
 
         assertEquals(asList(release), converters.fromReleaseDateString(converters.fromReleaseDateMap(asList(release))));
     }
