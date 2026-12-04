@@ -79,7 +79,7 @@ public class AddShowDialogFragment extends DialogFragment {
                                          .map(Show::getId)
                                          .collect(toSet());
 
-        adapter = new AddShowDialogListAdapter(knownIds, new ArrayList<>());
+        adapter = new AddShowDialogListAdapter(knownIds);
         binding.addShowListRecyclerView.setHasFixedSize(true);
         binding.addShowListRecyclerView.setLayoutManager(new LinearLayoutManager(getContext()));
         binding.addShowListRecyclerView.setAdapter(adapter);
@@ -135,10 +135,8 @@ public class AddShowDialogFragment extends DialogFragment {
                    .ifPresent(t -> t.searchShow(
                            searchTerm,
                            shows -> {
-                               adapter.getDataSet().clear();
-                               adapter.getDataSet().addAll(shows);
+                               adapter.submitList(new ArrayList<>(shows));
                                binding.addShowListRecyclerView.setVisibility(VISIBLE);
-                               adapter.notifyDataSetChanged();
                            },
                            error -> Log.e(LOG_TAG, "That didn't work! " + error.getMessage())
                    ));

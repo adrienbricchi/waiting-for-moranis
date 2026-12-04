@@ -90,7 +90,7 @@ public class ShowListFragment extends Fragment implements SearchEventListener {
     public void onViewCreated(@NonNull View view, Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        adapter = new ShowListAdapter(new ArrayList<>());
+        adapter = new ShowListAdapter();
 
         binding.showListRecyclerView.setHasFixedSize(true);
         binding.showListRecyclerView.setLayoutManager(new LinearLayoutManager(getContext()));
@@ -195,7 +195,7 @@ public class ShowListFragment extends Fragment implements SearchEventListener {
 
                                    @Override
                                    public String getSelectionKey() {
-                                       return adapter.getDataSet().get(getPosition()).getId();
+                                       return adapter.getShowId(getPosition());
                                    }
 
                                })
@@ -332,7 +332,6 @@ public class ShowListFragment extends Fragment implements SearchEventListener {
 
     public void onSearchEvent(@NonNull String searchTerm) {
         adapter.setCurrentSearch(searchTerm);
-        adapter.notifyDataSetChanged();
     }
 
 
@@ -366,9 +365,7 @@ public class ShowListFragment extends Fragment implements SearchEventListener {
                               .peek(m -> BackgroundExecutor.postToMain(this, () -> {
                                   // Adding shows to the list,
                                   // on-the-fly, without going through the DB
-                                  adapter.getDataSet().add(adapter.getDataSet().size(), m);
-                                  binding.showListRecyclerView.getRecycledViewPool().clear();
-                                  adapter.notifyDataSetChanged();
+                                  adapter.addShow(m);
                                   // Notify the parent Activity
                                   Bundle result = new Bundle();
                                   result.putInt(FRAGMENT_RESULT_SHOWS_COUNT, adapter.getDataSet().size());
@@ -445,17 +442,14 @@ public class ShowListFragment extends Fragment implements SearchEventListener {
             List<Show> shows = database.showDao().getAll();
             shows.sort(SHOW_COMPARATOR);
 
-            adapter.getDataSet().clear();
-            adapter.getDataSet().addAll(shows);
-
             BackgroundExecutor.postToMain(this, () -> {
+
+                adapter.setDataSet(shows);
 
                 Bundle result = new Bundle();
                 result.putInt(FRAGMENT_RESULT_SHOWS_COUNT, adapter.getDataSet().size());
                 getParentFragmentManager().setFragmentResult(FRAGMENT_REQUEST, result);
 
-                binding.showListRecyclerView.getRecycledViewPool().clear();
-                adapter.notifyDataSetChanged();
                 binding.showListSwipeRefreshLayout.setRefreshing(!disableSpinnerOnCompletion);
             });
 
