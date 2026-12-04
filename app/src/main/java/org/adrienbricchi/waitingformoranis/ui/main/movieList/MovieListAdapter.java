@@ -162,7 +162,7 @@ public class MovieListAdapter extends RecyclerView.Adapter<MovieViewHolder> {
 
         return dataSet.stream()
                       .filter(movie -> !TextUtils.isEmpty(movie.getTitle()))
-                      .filter(movie -> movie.getTitle().toLowerCase().contains(currentSearch.toLowerCase()))
+                      .filter(movie -> movie.getTitle().toLowerCase(Locale.getDefault()).contains(currentSearch.toLowerCase(Locale.getDefault())))
                       .collect(toList());
     }
 

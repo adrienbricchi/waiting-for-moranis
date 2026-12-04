@@ -67,7 +67,7 @@ public class AddMovieDialogFragment extends DialogFragment {
     public @NonNull Dialog onCreateDialog(Bundle savedInstanceState) {
 
         // Create the AlertDialog object and return it
-        binding = AddMovieMainBinding.inflate(LayoutInflater.from(getContext()), null, false);
+        binding = AddMovieMainBinding.inflate(requireActivity().getLayoutInflater(), null, false);
 
         // Use the Builder class for convenient dialog construction
         AlertDialog.Builder builder = new AlertDialog.Builder(getActivity());

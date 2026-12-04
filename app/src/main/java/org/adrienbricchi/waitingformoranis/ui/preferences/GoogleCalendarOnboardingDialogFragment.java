@@ -51,7 +51,7 @@ public class GoogleCalendarOnboardingDialogFragment extends DialogFragment {
     public @NonNull Dialog onCreateDialog(Bundle savedInstanceState) {
 
         // Create the AlertDialog object and return it
-        AddCalendarTutoBinding binding = AddCalendarTutoBinding.inflate(LayoutInflater.from(getContext()), null, false);
+        AddCalendarTutoBinding binding = AddCalendarTutoBinding.inflate(requireActivity().getLayoutInflater(), null, false);
 
         // Use the Builder class for convenient dialog construction
         ContextThemeWrapper themeWrapper = new ContextThemeWrapper(getActivity(), AppTheme);

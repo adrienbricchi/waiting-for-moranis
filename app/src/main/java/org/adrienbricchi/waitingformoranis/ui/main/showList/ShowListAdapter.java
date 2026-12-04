@@ -141,7 +141,7 @@ public class ShowListAdapter extends RecyclerView.Adapter<ShowViewHolder> {
 
         return dataSet.stream()
                       .filter(show -> !TextUtils.isEmpty(show.getTitle()))
-                      .filter(show -> show.getTitle().toLowerCase().contains(currentSearch.toLowerCase()))
+                      .filter(show -> show.getTitle().toLowerCase(Locale.getDefault()).contains(currentSearch.toLowerCase(Locale.getDefault())))
                       .collect(toList());
     }
 

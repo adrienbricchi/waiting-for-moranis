@@ -36,7 +36,6 @@
     <string name="delete">Supprimer</string>
     <string name="disabled">Désactivé</string>
 
-    <string name="movie_list">Liste de films</string>
     <string name="hashtagged_movie">%s #film</string>
     <string name="next_episode_code_date">s%02de%02d : %s</string>
     <string name="title_episode_code">%s - s%02de%02d</string>
@@ -55,6 +54,7 @@
 
     <plurals name="n_selected_items">
         <item quantity="one">%d item sélectionné</item>
+        <item quantity="many">%d d’items sélectionnés</item>
         <item quantity="other">%d items sélectionnés</item>
     </plurals>
 

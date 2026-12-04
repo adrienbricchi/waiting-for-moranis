@@ -75,7 +75,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
                     });
                 });
 
-        Optional.ofNullable((Preference) findPreference(getString(key_google_calendar_no_permission)))
+        Optional.ofNullable(this.<Preference>findPreference(getString(key_google_calendar_no_permission)))
                 .ifPresent(p -> p.setOnPreferenceClickListener(preference -> {
                     if (getActivity() == null) { return false; }
 
@@ -115,9 +115,9 @@ public class SettingsFragment extends PreferenceFragmentCompat {
 
         Optional.ofNullable((PreferenceCategory) findPreference(getString(key_external_services)))
                 .ifPresent(c -> {
-                    Optional.ofNullable((Preference) findPreference(getString(key_google_calendar_no_permission)))
+                    Optional.ofNullable(this.<Preference>findPreference(getString(key_google_calendar_no_permission)))
                             .ifPresent(c::removePreference);
-                    Optional.ofNullable((Preference) findPreference(getString(key_google_calendar)))
+                    Optional.ofNullable(this.<Preference>findPreference(getString(key_google_calendar)))
                             .ifPresent(c::removePreference);
                 });
 

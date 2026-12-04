@@ -69,7 +69,7 @@ public class AddShowDialogFragment extends DialogFragment {
     public @NonNull Dialog onCreateDialog(Bundle savedInstanceState) {
 
         // Create the AlertDialog object and return it
-        binding = AddShowMainBinding.inflate(LayoutInflater.from(getContext()), null, false);
+        binding = AddShowMainBinding.inflate(requireActivity().getLayoutInflater(), null, false);
 
         // Use the Builder class for convenient dialog construction
         AlertDialog.Builder builder = new AlertDialog.Builder(getActivity());

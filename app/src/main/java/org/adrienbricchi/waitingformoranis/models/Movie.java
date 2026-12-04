@@ -23,6 +23,7 @@ import androidx.annotation.Keep;
 import androidx.annotation.NonNull;
 import androidx.annotation.StringRes;
 import androidx.room.Entity;
+import androidx.room.Ignore;
 import androidx.room.Index;
 import androidx.room.PrimaryKey;
 import lombok.AllArgsConstructor;
@@ -77,6 +78,7 @@ public class Movie {
     protected Movie.Status productionStatus;
 
 
+    @Ignore
     public Movie(@NonNull String id) {
         this.id = id;
     }
