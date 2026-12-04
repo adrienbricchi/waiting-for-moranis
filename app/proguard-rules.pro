@@ -53,7 +53,8 @@
 -keep class org.adrienbricchi.waitingformoranis.models.** { *; }
 -keep class org.adrienbricchi.waitingformoranis.service.tmdb.Tmdb* { *; }
 -keep class org.adrienbricchi.waitingformoranis.service.tmdb.Tmdb*$* { *; }
--keep class * extends tools.jackson.core.type.TypeReference
+-keep,allowobfuscation,allowshrinking class tools.jackson.core.type.TypeReference
+-keep,allowobfuscation,allowshrinking class * extends tools.jackson.core.type.TypeReference
 
 # Jackson only reads these JavaBeans annotations when present, Android has none
 -dontwarn java.beans.ConstructorProperties
