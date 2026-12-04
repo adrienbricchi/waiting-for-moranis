@@ -31,6 +31,7 @@ import lombok.EqualsAndHashCode;
 import org.adrienbricchi.waitingformoranis.databinding.AddShowListCellBinding;
 import org.adrienbricchi.waitingformoranis.models.Show;
 import org.adrienbricchi.waitingformoranis.service.persistence.AppDatabase;
+import org.adrienbricchi.waitingformoranis.utils.BackgroundExecutor;
 
 import java.util.*;
 
@@ -64,15 +65,18 @@ public class AddShowDialogListAdapter extends RecyclerView.Adapter<AddShowDialog
             super(binding.getRoot());
             this.currentShow = null;
             this.binding = binding;
-            this.listener = (buttonView, isChecked) ->
-                    new Thread(() -> {
-                        AppDatabase database = AppDatabase.getDatabase(buttonView.getContext());
-                        if (isChecked) {
-                            database.showDao().add(currentShow);
-                        } else {
-                            database.showDao().remove(currentShow.getId());
-                        }
-                    }).start();
+            this.listener = (buttonView, isChecked) -> {
+                Context context = buttonView.getContext().getApplicationContext();
+                Show show = currentShow;
+                BackgroundExecutor.execute(() -> {
+                    AppDatabase database = AppDatabase.getDatabase(context);
+                    if (isChecked) {
+                        database.showDao().add(show);
+                    } else {
+                        database.showDao().remove(show.getId());
+                    }
+                });
+            };
         }
     }
 

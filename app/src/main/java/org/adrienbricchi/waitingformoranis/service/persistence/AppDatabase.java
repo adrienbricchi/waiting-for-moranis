@@ -65,7 +65,7 @@ public abstract class AppDatabase extends RoomDatabase {
     public abstract ShowDao showDao();
 
 
-    public static AppDatabase getDatabase(Context context) {
+    public static synchronized AppDatabase getDatabase(Context context) {
         if (INSTANCE == null) {
             INSTANCE = Room.databaseBuilder(context, AppDatabase.class, "appdatabase")
                            .fallbackToDestructiveMigration(false)
