@@ -36,14 +36,13 @@ import lombok.Setter;
 import org.adrienbricchi.waitingformoranis.databinding.ShowListCellBinding;
 import org.adrienbricchi.waitingformoranis.models.Show;
 
-import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.stream.IntStream;
 
-import static java.text.DateFormat.SHORT;
+import static java.time.format.FormatStyle.SHORT;
 import static java.util.stream.Collectors.toList;
 import static org.adrienbricchi.waitingformoranis.R.drawable.ic_live_tv_color_background_48dp;
 import static org.adrienbricchi.waitingformoranis.R.string.*;
@@ -128,7 +127,7 @@ public class ShowListAdapter extends ListAdapter<Show, ShowViewHolder> {
              .into(holder.binding.coverImageView);
 
         String nextEpisodeDateLabel = Optional.ofNullable(currentShow.getNextEpisodeAirDate())
-                                              .map(d -> SimpleDateFormat.getDateInstance(SHORT, Locale.getDefault()).format(d))
+                                              .map(d -> d.format(SHORT, Locale.getDefault()))
                                               .orElse(currentContext.getString(unknown_release_date));
 
         String dateLabel = ((currentShow.getNextEpisodeSeasonNumber() != null) && (currentShow.getNextEpisodeNumber() != null))

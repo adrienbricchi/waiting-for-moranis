@@ -72,10 +72,10 @@ public class Show {
     protected Status productionStatus;
     protected FuzzyDate releaseDate;
 
-    protected Long lastEpisodeAirDate;
+    protected FuzzyDate lastEpisodeAirDate;
     protected Integer lastEpisodeNumber;
     protected Integer lastEpisodeSeasonNumber;
-    protected Long nextEpisodeAirDate;
+    protected FuzzyDate nextEpisodeAirDate;
     protected Integer nextEpisodeNumber;
     protected Integer nextEpisodeSeasonNumber;
 

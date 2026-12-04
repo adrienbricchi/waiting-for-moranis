@@ -31,6 +31,7 @@ import android.util.Log;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.preference.PreferenceManager;
+import org.adrienbricchi.waitingformoranis.models.FuzzyDate;
 import org.adrienbricchi.waitingformoranis.models.Movie;
 import org.adrienbricchi.waitingformoranis.models.Release;
 import org.adrienbricchi.waitingformoranis.models.Show;
@@ -240,8 +241,8 @@ public class CalendarService {
 
         ContentResolver cr = activity.getContentResolver();
         ContentValues values = new ContentValues();
-        values.put(DTSTART, show.getNextEpisodeAirDate());
-        values.put(DTEND, show.getNextEpisodeAirDate());
+        values.put(DTSTART, Optional.ofNullable(show.getNextEpisodeAirDate()).map(FuzzyDate::toEpochMillis).orElse(null));
+        values.put(DTEND, Optional.ofNullable(show.getNextEpisodeAirDate()).map(FuzzyDate::toEpochMillis).orElse(null));
         values.put(ALL_DAY, true);
         values.put(TITLE, Optional.of(show)
                                   .filter(s -> s.getNextEpisodeSeasonNumber() != null)
@@ -281,8 +282,8 @@ public class CalendarService {
 
         ContentResolver cr = activity.getContentResolver();
         ContentValues values = new ContentValues();
-        values.put(DTSTART, show.getNextEpisodeAirDate());
-        values.put(DTEND, show.getNextEpisodeAirDate());
+        values.put(DTSTART, Optional.ofNullable(show.getNextEpisodeAirDate()).map(FuzzyDate::toEpochMillis).orElse(null));
+        values.put(DTEND, Optional.ofNullable(show.getNextEpisodeAirDate()).map(FuzzyDate::toEpochMillis).orElse(null));
         values.put(ALL_DAY, true);
         values.put(TITLE, Optional.of(show)
                                   .filter(s -> s.getNextEpisodeSeasonNumber() != null)

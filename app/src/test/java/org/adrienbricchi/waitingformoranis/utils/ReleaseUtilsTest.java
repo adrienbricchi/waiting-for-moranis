@@ -411,7 +411,7 @@ public class ReleaseUtilsTest {
         public void shouldReturnTrueWhenPreviousIsNull() {
 
             Show recent = new Show();
-            recent.setNextEpisodeAirDate(1000L);
+            recent.setNextEpisodeAirDate(FuzzyDate.parse("2027-03-04"));
 
             boolean needsUpgrade = ReleaseUtils.checkForCalendarUpgradeNeed(null, recent);
             assertTrue(needsUpgrade);
@@ -422,10 +422,10 @@ public class ReleaseUtilsTest {
         public void shouldReturnTrueWhenAirDateChanged() {
 
             Show previous = new Show();
-            previous.setNextEpisodeAirDate(1000L);
+            previous.setNextEpisodeAirDate(FuzzyDate.parse("2027-03-04"));
 
             Show recent = new Show();
-            recent.setNextEpisodeAirDate(2000L);
+            recent.setNextEpisodeAirDate(FuzzyDate.parse("2027-03-05"));
 
             boolean needsUpgrade = ReleaseUtils.checkForCalendarUpgradeNeed(previous, recent);
             assertTrue(needsUpgrade);
@@ -436,10 +436,10 @@ public class ReleaseUtilsTest {
         public void shouldReturnFalseWhenAirDateUnchanged() {
 
             Show previous = new Show();
-            previous.setNextEpisodeAirDate(1000L);
+            previous.setNextEpisodeAirDate(FuzzyDate.parse("2027-03-04"));
 
             Show recent = new Show();
-            recent.setNextEpisodeAirDate(1000L);
+            recent.setNextEpisodeAirDate(FuzzyDate.parse("2027-03-04"));
 
             boolean needsUpgrade = ReleaseUtils.checkForCalendarUpgradeNeed(previous, recent);
             assertFalse(needsUpgrade);
@@ -467,7 +467,7 @@ public class ReleaseUtilsTest {
             previous.setNextEpisodeAirDate(null);
 
             Show recent = new Show();
-            recent.setNextEpisodeAirDate(1000L);
+            recent.setNextEpisodeAirDate(FuzzyDate.parse("2027-03-04"));
 
             boolean needsUpgrade = ReleaseUtils.checkForCalendarUpgradeNeed(previous, recent);
             assertTrue(needsUpgrade);
@@ -478,7 +478,7 @@ public class ReleaseUtilsTest {
         public void shouldReturnTrueWhenAirDateChangesFromValueToNull() {
 
             Show previous = new Show();
-            previous.setNextEpisodeAirDate(1000L);
+            previous.setNextEpisodeAirDate(FuzzyDate.parse("2027-03-04"));
 
             Show recent = new Show();
             recent.setNextEpisodeAirDate(null);
