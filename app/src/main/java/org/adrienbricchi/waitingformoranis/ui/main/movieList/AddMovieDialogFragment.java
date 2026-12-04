@@ -77,7 +77,7 @@ public class AddMovieDialogFragment extends DialogFragment {
                                           .map(Movie::getId)
                                           .collect(toSet());
 
-        adapter = new AddMovieDialogListAdapter(knownIds, new ArrayList<>());
+        adapter = new AddMovieDialogListAdapter(knownIds);
         binding.addMovieListRecyclerView.setHasFixedSize(true);
         binding.addMovieListRecyclerView.setLayoutManager(new LinearLayoutManager(getContext()));
         binding.addMovieListRecyclerView.setAdapter(adapter);
@@ -133,10 +133,8 @@ public class AddMovieDialogFragment extends DialogFragment {
                    .ifPresent(t -> t.searchMovie(
                            searchTerm,
                            movies -> {
-                               adapter.getDataSet().clear();
-                               adapter.getDataSet().addAll(movies);
+                               adapter.submitList(new ArrayList<>(movies));
                                binding.addMovieListRecyclerView.setVisibility(VISIBLE);
-                               adapter.notifyDataSetChanged();
                            },
                            error -> Log.e(LOG_TAG, "That didn't work! " + error.getMessage())
                    ));

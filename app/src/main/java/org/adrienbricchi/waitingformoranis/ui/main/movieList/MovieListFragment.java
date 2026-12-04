@@ -89,7 +89,7 @@ public class MovieListFragment extends Fragment implements SearchEventListener {
     public void onViewCreated(@NonNull View view, Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        adapter = new MovieListAdapter(new ArrayList<>());
+        adapter = new MovieListAdapter();
 
         binding.movieListRecyclerView.setHasFixedSize(true);
         binding.movieListRecyclerView.setLayoutManager(new LinearLayoutManager(getContext()));
@@ -195,7 +195,7 @@ public class MovieListFragment extends Fragment implements SearchEventListener {
 
                                    @Override
                                    public String getSelectionKey() {
-                                       return adapter.getDataSet().get(getPosition()).getId();
+                                       return adapter.getMovieId(getPosition());
                                    }
 
                                })
@@ -331,7 +331,6 @@ public class MovieListFragment extends Fragment implements SearchEventListener {
 
     public void onSearchEvent(@NonNull String searchTerm) {
         adapter.setCurrentSearch(searchTerm);
-        adapter.notifyDataSetChanged();
     }
 
 
@@ -366,9 +365,7 @@ public class MovieListFragment extends Fragment implements SearchEventListener {
                               .peek(m -> BackgroundExecutor.postToMain(this, () -> {
                                   // Adding movies to the list,
                                   // on-the-fly, without going through the DB
-                                  adapter.getDataSet().add(adapter.getDataSet().size(), m);
-                                  binding.movieListRecyclerView.getRecycledViewPool().clear();
-                                  adapter.notifyDataSetChanged();
+                                  adapter.addMovie(m);
                                   // Notify the parent Activity
                                   Bundle result = new Bundle();
                                   result.putInt(FRAGMENT_RESULT_MOVIES_COUNT, adapter.getDataSet().size());
@@ -445,17 +442,14 @@ public class MovieListFragment extends Fragment implements SearchEventListener {
             List<Movie> movies = database.movieDao().getAll();
             movies.sort(CANCELED_MOVIE_FIRST_COMPARATOR.thenComparing(generateMovieReleaseDateComparator(Locale.getDefault())));
 
-            adapter.getDataSet().clear();
-            adapter.getDataSet().addAll(movies);
-
             BackgroundExecutor.postToMain(this, () -> {
+
+                adapter.setDataSet(movies);
 
                 Bundle result = new Bundle();
                 result.putInt(FRAGMENT_RESULT_MOVIES_COUNT, adapter.getDataSet().size());
                 getParentFragmentManager().setFragmentResult(FRAGMENT_REQUEST, result);
 
-                binding.movieListRecyclerView.getRecycledViewPool().clear();
-                adapter.notifyDataSetChanged();
                 binding.movieListSwipeRefreshLayout.setRefreshing(!disableSpinnerOnCompletion);
             });
 
