@@ -23,13 +23,11 @@ import android.app.AlertDialog;
 import android.app.Dialog;
 import android.content.DialogInterface;
 import android.os.Bundle;
-import android.os.Handler;
 import android.util.Log;
 import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.inputmethod.InputMethodManager;
 import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 import androidx.fragment.app.DialogFragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import lombok.Setter;
@@ -43,7 +41,6 @@ import java.util.Optional;
 import java.util.Set;
 
 import static android.content.Context.INPUT_METHOD_SERVICE;
-import static android.os.Looper.getMainLooper;
 import static android.view.KeyEvent.KEYCODE_ENTER;
 import static android.view.View.GONE;
 import static android.view.View.VISIBLE;
@@ -72,7 +69,7 @@ public class AddShowDialogFragment extends DialogFragment {
     public @NonNull Dialog onCreateDialog(Bundle savedInstanceState) {
 
         // Create the AlertDialog object and return it
-        binding = AddShowMainBinding.inflate(LayoutInflater.from(getContext()), null, false);
+        binding = AddShowMainBinding.inflate(requireActivity().getLayoutInflater(), null, false);
 
         // Use the Builder class for convenient dialog construction
         AlertDialog.Builder builder = new AlertDialog.Builder(getActivity());
@@ -82,7 +79,7 @@ public class AddShowDialogFragment extends DialogFragment {
                                          .map(Show::getId)
                                          .collect(toSet());
 
-        adapter = new AddShowDialogListAdapter(knownIds, new ArrayList<>());
+        adapter = new AddShowDialogListAdapter(knownIds);
         binding.addShowListRecyclerView.setHasFixedSize(true);
         binding.addShowListRecyclerView.setLayoutManager(new LinearLayoutManager(getContext()));
         binding.addShowListRecyclerView.setAdapter(adapter);
@@ -100,17 +97,19 @@ public class AddShowDialogFragment extends DialogFragment {
 
         AlertDialog dialog = builder.create();
         Optional.ofNullable(dialog.getWindow())
-                .ifPresent(w -> w.getAttributes().gravity = Gravity.TOP);
+                .ifPresent(w -> {
+                    w.getAttributes().gravity = Gravity.TOP;
+                    w.setSoftInputMode(SOFT_INPUT_STATE_VISIBLE);
+                });
 
         return dialog;
     }
 
 
     @Override
-    public void onActivityCreated(@Nullable Bundle savedInstanceState) {
-        super.onActivityCreated(savedInstanceState);
+    public void onStart() {
+        super.onStart();
         binding.searchAppCompatEditText.requestFocus();
-        getDialog().getWindow().setSoftInputMode(SOFT_INPUT_STATE_VISIBLE);
     }
 
 
@@ -132,17 +131,15 @@ public class AddShowDialogFragment extends DialogFragment {
         Optional.ofNullable((InputMethodManager) getActivity().getSystemService(INPUT_METHOD_SERVICE))
                 .ifPresent(in -> in.hideSoftInputFromWindow(binding.searchAppCompatEditText.getWindowToken(), 0));
 
-        new Thread(() -> TmdbService.init(getActivity())
-                                    .ifPresent(t -> t.searchShow(
-                                            searchTerm,
-                                            shows -> {
-                                                adapter.getDataSet().clear();
-                                                adapter.getDataSet().addAll(shows);
-                                                binding.addShowListRecyclerView.setVisibility(VISIBLE);
-                                                new Handler(getMainLooper()).post(() -> adapter.notifyDataSetChanged());
-                                            },
-                                            error -> Log.e(LOG_TAG, "That didn't work! " + error.getMessage())
-                                    ))).start();
+        TmdbService.init(getActivity())
+                   .ifPresent(t -> t.searchShow(
+                           searchTerm,
+                           shows -> {
+                               adapter.submitList(new ArrayList<>(shows));
+                               binding.addShowListRecyclerView.setVisibility(VISIBLE);
+                           },
+                           error -> Log.e(LOG_TAG, "That didn't work! " + error.getMessage())
+                   ));
     }
 
 }

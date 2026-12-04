@@ -19,11 +19,9 @@
 
 package org.adrienbricchi.waitingformoranis.ui.preferences;
 
-import android.content.Intent;
 import android.os.Bundle;
 import androidx.annotation.Keep;
 import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 import androidx.preference.*;
 import org.adrienbricchi.waitingformoranis.service.google.CalendarService;
 import org.adrienbricchi.waitingformoranis.service.tmdb.TmdbService;
@@ -50,6 +48,12 @@ public class SettingsFragment extends PreferenceFragmentCompat {
     public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
         setPreferencesFromResource(preferences, rootKey);
 
+        getParentFragmentManager().setFragmentResultListener(
+                GoogleCalendarOnboardingDialogFragment.REQUEST_KEY,
+                this,
+                (requestKey, result) -> CalendarService.init(getActivity()).ifPresent(CalendarService::askPermissions)
+        );
+
         if (getActivity() == null) { return; }
 
         buildGoogleCalendarPref();
@@ -71,7 +75,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
                     });
                 });
 
-        Optional.ofNullable((Preference) findPreference(getString(key_google_calendar_no_permission)))
+        Optional.ofNullable(this.<Preference>findPreference(getString(key_google_calendar_no_permission)))
                 .ifPresent(p -> p.setOnPreferenceClickListener(preference -> {
                     if (getActivity() == null) { return false; }
 
@@ -94,19 +98,6 @@ public class SettingsFragment extends PreferenceFragmentCompat {
     }
 
 
-    @Override
-    public void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-
-        if (requestCode == CalendarService.PERMISSION_REQUEST_CODE) {
-            buildGoogleCalendarPref();
-        } else if (requestCode == GoogleCalendarOnboardingDialogFragment.REQUEST_CODE) {
-            CalendarService.init(getActivity())
-                           .ifPresent(CalendarService::askPermissions);
-        }
-    }
-
-
     // </editor-fold desc="LifeCycle">
 
 
@@ -124,9 +115,9 @@ public class SettingsFragment extends PreferenceFragmentCompat {
 
         Optional.ofNullable((PreferenceCategory) findPreference(getString(key_external_services)))
                 .ifPresent(c -> {
-                    Optional.ofNullable((Preference) findPreference(getString(key_google_calendar_no_permission)))
+                    Optional.ofNullable(this.<Preference>findPreference(getString(key_google_calendar_no_permission)))
                             .ifPresent(c::removePreference);
-                    Optional.ofNullable((Preference) findPreference(getString(key_google_calendar)))
+                    Optional.ofNullable(this.<Preference>findPreference(getString(key_google_calendar)))
                             .ifPresent(c::removePreference);
                 });
 
@@ -184,7 +175,6 @@ public class SettingsFragment extends PreferenceFragmentCompat {
 
     private void showGoogleCalendarOnboarding() {
         GoogleCalendarOnboardingDialogFragment fragment = new GoogleCalendarOnboardingDialogFragment();
-        fragment.setTargetFragment(this, GoogleCalendarOnboardingDialogFragment.REQUEST_CODE);
         fragment.show(getParentFragmentManager(), GoogleCalendarOnboardingDialogFragment.TAG);
     }
 

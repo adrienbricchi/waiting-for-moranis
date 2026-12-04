@@ -8,8 +8,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 using The Movie Database (TMDB) API, and optionally mirrors them as all-day events in a Google Calendar.
 
 - Package: `org.adrienbricchi.waitingformoranis`, main branch: `develop`.
-- Pure Java 17 sources (the Kotlin plugin is applied only for `-ktx` AndroidX dependencies), Lombok for models.
-- Library versions live inline in `app/build.gradle` and root `build.gradle` (no version catalog); read them there rather than trusting a copy.
+- Pure Java 21 sources, Lombok for models.
+  With `minSdk` 34, Java 21 language features are fine but newer library APIs (e.g. `List.getFirst`, API 35) are not: lint flags them as `NewApi`.
+- Plugin and library versions live in the version catalog `gradle/libs.versions.toml`; read them there rather than trusting a copy.
+  Jackson and JUnit are pinned through their BOMs. Dependabot (`.github/dependabot.yml`) opens monthly grouped update PRs against `develop`.
 
 ## Setup
 
@@ -41,8 +43,11 @@ CI (`.github/workflows/android-ci.yml`) runs `test` then `lint` on pushes/PRs to
 
 - Unit tests in `app/src/test` run on the JVM with **JUnit Jupiter** (`useJUnitPlatform()`), not on Android.
 - `unitTests.returnDefaultValues = true`: Android framework calls return defaults instead of throwing, so tests can silently pass through them.
-- `app/src/test/java/android/text/TextUtils.java` is a hand-written stub shadowing the framework class, so code using `TextUtils` behaves for real in tests. Add similar stubs there if other framework utilities need real behavior.
-- Current coverage: Jackson deserialization of TMDB payloads (`service/tmdb/*Test`), `Release`, and `ReleaseUtils`.
+- `app/src/test/java/android/...` holds hand-written stubs shadowing framework classes (e.g. `android/text/TextUtils.java`), so code using them behaves for real in tests.
+  Add a stub there, under the framework package, when another framework utility needs real behavior.
+- `AppDatabaseMigrationTest` runs Room's generated auto-migrations on an in-memory bundled SQLite (`sqlite-bundled-jvm`), from the schema JSONs in `app/schemas`.
+  Add a `@Nested` class there for every new migration.
+- Current coverage: Jackson deserialization of TMDB payloads (`service/tmdb/*Test`), `FuzzyDate`, `Release`, `ReleaseUtils`, and the database migrations.
 
 ## Architecture
 
@@ -57,7 +62,8 @@ Layers under `app/src/main/java/org/adrienbricchi/waitingformoranis/`: `models/`
 
 ### TMDB (`service/tmdb`)
 
-- `TmdbService` wraps Volley with `utils/JacksonRequest` (typed Jackson deserialization into `TmdbMovie`, `TmdbShow`, `TmdbPage`, `TmdbError`), then maps TMDB DTOs to the Room models.
+- `TmdbService` calls TMDB with one shared OkHttp client and deserializes with Jackson into `TmdbMovie`, `TmdbShow`, `TmdbPage`, `TmdbError`, then maps TMDB DTOs to the Room models.
+  Searches are asynchronous with callbacks on the main thread; `refreshMovie` and `getShow` block, and run on worker threads.
 - A movie/show isn't re-fetched within 30 minutes of its last refresh (`DELAY_TIMEOUT_MS`).
 - API key: the user's own key from SharedPreferences (`tmdb_api_key`, set in Settings) takes precedence over `BuildConfig.TMDB_KEY`.
 

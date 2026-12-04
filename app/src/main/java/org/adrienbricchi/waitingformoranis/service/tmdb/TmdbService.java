@@ -21,27 +21,28 @@ package org.adrienbricchi.waitingformoranis.service.tmdb;
 
 import android.content.Context;
 import android.net.Uri;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.TextUtils;
 import android.util.Log;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.preference.PreferenceManager;
-import com.android.volley.RequestQueue;
-import com.android.volley.Response;
-import com.android.volley.toolbox.RequestFuture;
-import com.android.volley.toolbox.Volley;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import okhttp3.Call;
+import okhttp3.Callback;
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.Response;
 import org.adrienbricchi.waitingformoranis.models.Movie;
 import org.adrienbricchi.waitingformoranis.models.Show;
-import org.adrienbricchi.waitingformoranis.utils.JacksonRequest;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
 import java.util.*;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
 
-import static com.android.volley.toolbox.HttpHeaderParser.parseCharset;
 import static java.lang.String.format;
 import static java.lang.System.currentTimeMillis;
 import static org.adrienbricchi.waitingformoranis.BuildConfig.TMDB_KEY;
@@ -52,6 +53,9 @@ public class TmdbService {
     public static final String COVER_URL = "https://image.tmdb.org/t/p/w154%s";
 
     private static final String LOG_TAG = "TmdbService";
+
+    private static final OkHttpClient HTTP_CLIENT = new OkHttpClient();
+    private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
 
     private static final Map<String, Long> sDelaySinceLastRequest = new HashMap<>();
     private static final Long DELAY_TIMEOUT_MS = 30 * 60 * 1000L;
@@ -82,7 +86,7 @@ public class TmdbService {
 
 
     private @NonNull final Context context;
-    private ObjectMapper objectMapper = new ObjectMapper();
+    private final ObjectMapper objectMapper = new ObjectMapper();
 
 
     // <editor-fold desc="Constructor">
@@ -101,6 +105,11 @@ public class TmdbService {
 
 
     // </editor-fold desc="Constructor">
+
+
+    static boolean isRecentlyRefreshed(@Nullable Long lastRequestMillis, long nowMillis) {
+        return (lastRequestMillis != null) && (nowMillis < lastRequestMillis + DELAY_TIMEOUT_MS);
+    }
 
 
     public @NonNull Uri getEditReleaseDatesUrl(@NonNull Movie movie) {
@@ -157,11 +166,8 @@ public class TmdbService {
 
 
     public void searchMovie(@NonNull String searchTerm,
-                            @NonNull final Response.Listener<List<? extends Movie>> onSuccess,
-                            @NonNull final Response.ErrorListener onError) {
-
-        // Instantiate the RequestQueue.
-        RequestQueue queue = Volley.newRequestQueue(context);
+                            @NonNull Consumer<List<? extends Movie>> onSuccess,
+                            @NonNull Consumer<Exception> onError) {
 
         String url = new Uri.Builder()
                 .scheme(HTTPS).authority(API_URL)
@@ -171,25 +177,13 @@ public class TmdbService {
                 .appendQueryParameter(QUERY_PARAM, searchTerm)
                 .build().toString();
 
-        // Request response from the provided URL.
-        JacksonRequest<TmdbPage<TmdbMovie>> jacksonRequest = new JacksonRequest<>(
-                url,
-                new TypeReference<TmdbPage<TmdbMovie>>() {},
-                response -> onSuccess.onResponse(response.getResults()),
-                onError
-        );
-
-        // Add the request to the RequestQueue.
-        queue.add(jacksonRequest);
+        enqueue(url, new TypeReference<TmdbPage<TmdbMovie>>() {}, page -> onSuccess.accept(page.getResults()), onError);
     }
 
 
     public void searchShow(@NonNull String searchTerm,
-                           @NonNull final Response.Listener<List<? extends Show>> onSuccess,
-                           @NonNull final Response.ErrorListener onError) {
-
-        // Instantiate the RequestQueue.
-        RequestQueue queue = Volley.newRequestQueue(context);
+                           @NonNull Consumer<List<? extends Show>> onSuccess,
+                           @NonNull Consumer<Exception> onError) {
 
         String url = new Uri.Builder()
                 .scheme(HTTPS).authority(API_URL)
@@ -199,53 +193,23 @@ public class TmdbService {
                 .appendQueryParameter(QUERY_PARAM, searchTerm)
                 .build().toString();
 
-        // Request response from the provided URL.
-        JacksonRequest<TmdbPage<TmdbShow>> jacksonRequest = new JacksonRequest<>(
-                url,
-                new TypeReference<TmdbPage<TmdbShow>>() {},
-                response -> onSuccess.onResponse(response.getResults()),
-                onError
-        );
-
-        // Add the request to the RequestQueue.
-        queue.add(jacksonRequest);
+        enqueue(url, new TypeReference<TmdbPage<TmdbShow>>() {}, page -> onSuccess.accept(page.getResults()), onError);
     }
 
 
+    /**
+     * Blocking, to be called from a worker thread.
+     */
     public @Nullable Movie refreshMovie(@NonNull Movie oldMovie) {
         Log.v(LOG_TAG, "getMovie id:" + oldMovie.getId());
 
         // Delay test
 
-        if (Optional.ofNullable(sDelaySinceLastRequest.get(oldMovie.getId()))
-                    .filter(t -> t < currentTimeMillis() + DELAY_TIMEOUT_MS)
-                    .isPresent()) {
+        if (isRecentlyRefreshed(sDelaySinceLastRequest.get(oldMovie.getId()), currentTimeMillis())) {
 
             Log.i(LOG_TAG, format("getMovie postponed id:%s, timeout delay not yet finished", oldMovie.getId()));
             return null;
         }
-
-        // Instantiate the RequestQueue.
-
-        RequestQueue queue = Volley.newRequestQueue(context);
-        RequestFuture<TmdbMovie> future = RequestFuture.newFuture();
-        AtomicReference<TmdbError> atomicError = new AtomicReference<>(null);
-        Response.ErrorListener errorListener = error -> {
-            if (error.networkResponse != null && error.networkResponse.statusCode == 404 && error.networkResponse.data != null) {
-                try {
-                    String errorCharset = parseCharset(error.networkResponse.headers);
-                    String responseBody = new String(error.networkResponse.data, errorCharset);
-                    TmdbError tmdbError = objectMapper.readValue(responseBody, TmdbError.class);
-                    atomicError.set(tmdbError);
-                }
-                catch (IOException e) {
-                    Log.w(LOG_TAG, e);
-                }
-            }
-            // The future method has to be called too,
-            // otherwise the request will never end.
-            future.onErrorResponse(error);
-        };
 
         String url = new Uri.Builder()
                 .scheme(HTTPS).authority(API_URL)
@@ -257,52 +221,45 @@ public class TmdbService {
 
         Log.v(LOG_TAG, url);
 
-        // Request from the provided URL.
-        JacksonRequest<TmdbMovie> jacksonRequest = new JacksonRequest<>(
-                url,
-                new TypeReference<TmdbMovie>() {},
-                future,
-                errorListener
-        );
+        try (Response response = HTTP_CLIENT.newCall(new Request.Builder().url(url).build()).execute()) {
+            String body = response.body().string();
 
-        // Add the request to the RequestQueue.
-        queue.add(jacksonRequest);
-
-        try {
-            Movie movie = future.get();
-            Log.d(LOG_TAG, format("getMovie successful id:%s title:%s", movie.getId(), movie.getTitle()));
-            sDelaySinceLastRequest.put(movie.getId(), currentTimeMillis());
-            return movie;
-        }
-        catch (ExecutionException | InterruptedException e) {
-            if (atomicError.get() != null && atomicError.get().getStatusCode() == 34) {
+            if (response.code() == 404 && readError(body).filter(e -> e.getStatusCode() == 34).isPresent()) {
                 Log.w(LOG_TAG, format("getMovie deleted from IMDB id:%s title:%s", oldMovie.getId(), oldMovie.getTitle()));
                 oldMovie.setProductionStatus(Movie.Status.CANCELED);
                 return oldMovie;
             }
+
+            if (!response.isSuccessful()) {
+                Log.w(LOG_TAG, format("getMovie failed id:%s status:%d", oldMovie.getId(), response.code()));
+                return null;
+            }
+
+            Movie movie = objectMapper.readValue(body, TmdbMovie.class);
+            Log.d(LOG_TAG, format("getMovie successful id:%s title:%s", movie.getId(), movie.getTitle()));
+            sDelaySinceLastRequest.put(movie.getId(), currentTimeMillis());
+            return movie;
+        }
+        catch (IOException | JacksonException e) {
             Log.w(LOG_TAG, e);
             return null;
         }
     }
 
 
+    /**
+     * Blocking, to be called from a worker thread.
+     */
     public @Nullable Show getShow(@NonNull String id) {
         Log.v(LOG_TAG, "getShow id:" + id);
 
         // Delay test
 
-        if (Optional.ofNullable(sDelaySinceLastRequest.get(id))
-                    .filter(t -> t < currentTimeMillis() + DELAY_TIMEOUT_MS)
-                    .isPresent()) {
+        if (isRecentlyRefreshed(sDelaySinceLastRequest.get(id), currentTimeMillis())) {
 
             Log.i(LOG_TAG, format("getShow postponed id:%s, timeout delay not yet finished", id));
             return null;
         }
-
-        // Instantiate the RequestQueue.
-
-        RequestQueue queue = Volley.newRequestQueue(context);
-        RequestFuture<TmdbShow> future = RequestFuture.newFuture();
 
         String url = new Uri.Builder()
                 .scheme(HTTPS).authority(API_URL)
@@ -314,24 +271,61 @@ public class TmdbService {
 
         Log.v(LOG_TAG, url);
 
-        // Request from the provided URL.
-        JacksonRequest<TmdbShow> jacksonRequest = new JacksonRequest<>(
-                url,
-                new TypeReference<TmdbShow>() {},
-                future,
-                future
-        );
+        try (Response response = HTTP_CLIENT.newCall(new Request.Builder().url(url).build()).execute()) {
 
-        // Add the request to the RequestQueue.
-        queue.add(jacksonRequest);
+            if (!response.isSuccessful()) {
+                Log.w(LOG_TAG, format("getShow failed id:%s status:%d", id, response.code()));
+                return null;
+            }
 
-        try {
-            TmdbShow tmdbShow = future.get();
+            TmdbShow tmdbShow = objectMapper.readValue(response.body().string(), TmdbShow.class);
             sDelaySinceLastRequest.put(tmdbShow.getId(), currentTimeMillis());
             return tmdbShow;
         }
-        catch (InterruptedException | ExecutionException e) {
+        catch (IOException | JacksonException e) {
+            Log.w(LOG_TAG, e);
             return null;
+        }
+    }
+
+
+    /**
+     * Callbacks run on the main thread.
+     */
+    private <T> void enqueue(@NonNull String url, @NonNull TypeReference<T> type, @NonNull Consumer<T> onSuccess, @NonNull Consumer<Exception> onError) {
+
+        HTTP_CLIENT.newCall(new Request.Builder().url(url).build()).enqueue(new Callback() {
+
+            @Override
+            public void onFailure(@NonNull Call call, @NonNull IOException e) {
+                MAIN_HANDLER.post(() -> onError.accept(e));
+            }
+
+
+            @Override
+            public void onResponse(@NonNull Call call, @NonNull Response response) {
+                try (response) {
+                    if (!response.isSuccessful()) {
+                        throw new IOException(format("TMDB responded %d to %s", response.code(), call.request().url().encodedPath()));
+                    }
+                    T result = objectMapper.readValue(response.body().string(), type);
+                    MAIN_HANDLER.post(() -> onSuccess.accept(result));
+                }
+                catch (IOException | JacksonException e) {
+                    MAIN_HANDLER.post(() -> onError.accept(e));
+                }
+            }
+
+        });
+    }
+
+
+    private @NonNull Optional<TmdbError> readError(@NonNull String body) {
+        try {
+            return Optional.ofNullable(objectMapper.readValue(body, TmdbError.class));
+        }
+        catch (JacksonException e) {
+            return Optional.empty();
         }
     }
 

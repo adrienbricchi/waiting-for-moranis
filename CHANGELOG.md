@@ -7,7 +7,54 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
-## [1.3.5](https://github.com/adrienbricchi/waiting-for-moranis/releases/tag/1.3.5) - 2023-07-03
+## [1.6.0](https://github.com/adrienbricchi/waiting-for-moranis/releases/tag/1.6.0) - 2026-12-04
+### Added
+- Year-only announcements, entered on TMDB as January 1st
+### Changed
+- Android 14 minimum
+- Month-only dates in the numeric month and year format
+- Animated list updates
+- Smaller app
+- Libraries update
+### Fixed
+- Movies and shows refreshed only once per app launch
+- Wrong item selected on a long press during a search
+- Items hidden by a search deleted along with the selected ones
+- Added items unticked after scrolling in the add dialogs
+- Settings title under the status bar on Android 15+
+
+
+## [1.5.0](https://github.com/adrienbricchi/waiting-for-moranis/releases/tag/1.5.0) - 2026-10-04
+### Added
+- Release dates known only to the month or the year
+
+
+## [1.4.4](https://github.com/adrienbricchi/waiting-for-moranis/releases/tag/1.4.4) - 2026-09-30
+### Changed
+- Android 17 support
+- Libraries update
+
+
+## [1.4.3](https://github.com/adrienbricchi/waiting-for-moranis/releases/tag/1.4.3) - 2025-12-19
+### Changed
+- Libraries update
+
+
+## [1.4.2](https://github.com/adrienbricchi/waiting-for-moranis/releases/tag/1.4.2) - 2025-11-04
+### Added
+- Search in the movie and show lists
+- Select all
+### Changed
+- Android 16 support
+- Libraries update
+
+
+## [1.4.1](https://github.com/adrienbricchi/waiting-for-moranis/releases/tag/1.4.1) - 2023-08-05
+### Changed
+- Code obfuscation removed
+
+
+## [1.4.0](https://github.com/adrienbricchi/waiting-for-moranis/releases/tag/1.4.0) - 2023-07-05
 ### Added
 - Canceled movies parsing
 

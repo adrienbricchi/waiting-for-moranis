@@ -23,14 +23,12 @@ import android.app.AlertDialog;
 import android.app.Dialog;
 import android.content.DialogInterface;
 import android.os.Bundle;
-import android.os.Handler;
 import android.util.Log;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.inputmethod.InputMethodManager;
 import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 import androidx.fragment.app.DialogFragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import lombok.Setter;
@@ -44,7 +42,6 @@ import java.util.Optional;
 import java.util.Set;
 
 import static android.content.Context.INPUT_METHOD_SERVICE;
-import static android.os.Looper.getMainLooper;
 import static android.view.View.GONE;
 import static android.view.View.VISIBLE;
 import static android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE;
@@ -70,7 +67,7 @@ public class AddMovieDialogFragment extends DialogFragment {
     public @NonNull Dialog onCreateDialog(Bundle savedInstanceState) {
 
         // Create the AlertDialog object and return it
-        binding = AddMovieMainBinding.inflate(LayoutInflater.from(getContext()), null, false);
+        binding = AddMovieMainBinding.inflate(requireActivity().getLayoutInflater(), null, false);
 
         // Use the Builder class for convenient dialog construction
         AlertDialog.Builder builder = new AlertDialog.Builder(getActivity());
@@ -80,7 +77,7 @@ public class AddMovieDialogFragment extends DialogFragment {
                                           .map(Movie::getId)
                                           .collect(toSet());
 
-        adapter = new AddMovieDialogListAdapter(knownIds, new ArrayList<>());
+        adapter = new AddMovieDialogListAdapter(knownIds);
         binding.addMovieListRecyclerView.setHasFixedSize(true);
         binding.addMovieListRecyclerView.setLayoutManager(new LinearLayoutManager(getContext()));
         binding.addMovieListRecyclerView.setAdapter(adapter);
@@ -98,17 +95,19 @@ public class AddMovieDialogFragment extends DialogFragment {
 
         AlertDialog dialog = builder.create();
         Optional.ofNullable(dialog.getWindow())
-                .ifPresent(w -> w.getAttributes().gravity = Gravity.TOP);
+                .ifPresent(w -> {
+                    w.getAttributes().gravity = Gravity.TOP;
+                    w.setSoftInputMode(SOFT_INPUT_STATE_VISIBLE);
+                });
 
         return dialog;
     }
 
 
     @Override
-    public void onActivityCreated(@Nullable Bundle savedInstanceState) {
-        super.onActivityCreated(savedInstanceState);
+    public void onStart() {
+        super.onStart();
         binding.searchAppCompatEditText.requestFocus();
-        getDialog().getWindow().setSoftInputMode(SOFT_INPUT_STATE_VISIBLE);
     }
 
 
@@ -130,17 +129,15 @@ public class AddMovieDialogFragment extends DialogFragment {
         Optional.ofNullable((InputMethodManager) getActivity().getSystemService(INPUT_METHOD_SERVICE))
                 .ifPresent(in -> in.hideSoftInputFromWindow(binding.searchAppCompatEditText.getWindowToken(), 0));
 
-        new Thread(() -> TmdbService.init(getActivity())
-                                    .ifPresent(t -> t.searchMovie(
-                                            searchTerm,
-                                            movies -> {
-                                                adapter.getDataSet().clear();
-                                                adapter.getDataSet().addAll(movies);
-                                                binding.addMovieListRecyclerView.setVisibility(VISIBLE);
-                                                new Handler(getMainLooper()).post(() -> adapter.notifyDataSetChanged());
-                                            },
-                                            error -> Log.e(LOG_TAG, "That didn't work! " + error.getMessage())
-                                    ))).start();
+        TmdbService.init(getActivity())
+                   .ifPresent(t -> t.searchMovie(
+                           searchTerm,
+                           movies -> {
+                               adapter.submitList(new ArrayList<>(movies));
+                               binding.addMovieListRecyclerView.setVisibility(VISIBLE);
+                           },
+                           error -> Log.e(LOG_TAG, "That didn't work! " + error.getMessage())
+                   ));
     }
 
 }

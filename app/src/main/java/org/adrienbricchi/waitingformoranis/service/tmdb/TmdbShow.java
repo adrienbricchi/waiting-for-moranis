@@ -31,10 +31,6 @@ import org.adrienbricchi.waitingformoranis.models.FuzzyDate;
 import org.adrienbricchi.waitingformoranis.models.Show;
 import org.adrienbricchi.waitingformoranis.service.persistence.CustomTypeConverters;
 
-import java.text.ParseException;
-import java.text.SimpleDateFormat;
-import java.util.Date;
-import java.util.Locale;
 import java.util.Optional;
 
 import static org.adrienbricchi.waitingformoranis.service.tmdb.TmdbService.COVER_URL;
@@ -53,23 +49,14 @@ public class TmdbShow extends Show {
     @JsonIgnoreProperties(ignoreUnknown = true)
     public static class EpisodeToAir {
 
-        private Long airDate;
+        private FuzzyDate airDate;
         private @JsonAlias("episode_number") Integer number;
         private @JsonAlias("season_number") Integer seasonNumber;
 
 
         @JsonProperty("air_date")
         private void parseAirDate(String date) {
-            SimpleDateFormat format = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault());
-            try {
-                airDate = Optional.ofNullable(format.parse(date))
-                                  .map(Date::getTime)
-                                  // We add 12 hours to it, to ease everything.
-                                  // We're getting the right date, at 00:00, and GMT+/-1 tends to change the day.
-                                  .map(t -> t + (12 * 60 * 60 * 1000))
-                                  .orElse(null);
-            }
-            catch (ParseException exp) { /* Not used */ }
+            airDate = TmdbDates.parse(date);
         }
 
     }
@@ -90,7 +77,7 @@ public class TmdbShow extends Show {
 
     @JsonAlias("first_air_date")
     private void setReleaseDate(String date) {
-        releaseDate = FuzzyDate.parse(date);
+        releaseDate = TmdbDates.parse(date);
     }
 
 

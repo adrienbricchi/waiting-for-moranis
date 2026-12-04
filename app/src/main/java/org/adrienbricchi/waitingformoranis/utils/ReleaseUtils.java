@@ -61,6 +61,10 @@ public class ReleaseUtils {
 
 
 
+    /**
+     * Keeps any code as-is, where {@link Locale.Builder} rejects malformed ones, until {@code Locale.of} is available at API 36.
+     */
+    @SuppressWarnings("deprecation")
     public static @NonNull Locale countryLocale(@NonNull String iso639) {
         return new Locale("", iso639);
     }

@@ -31,10 +31,11 @@ import org.adrienbricchi.waitingformoranis.models.Show;
 
 @Database(
         entities = {Movie.class, Show.class},
-        version = 16,
+        version = 17,
         autoMigrations = {
                 @AutoMigration(from = 14, to = 15),
-                @AutoMigration(from = 15, to = 16, spec = AppDatabase.FuzzyReleaseDateMigration.class)
+                @AutoMigration(from = 15, to = 16, spec = AppDatabase.FuzzyReleaseDateMigration.class),
+                @AutoMigration(from = 16, to = 17, spec = AppDatabase.FuzzyEpisodeAirDateMigration.class)
         }
 )
 @TypeConverters({CustomTypeConverters.class})
@@ -59,16 +60,30 @@ public abstract class AppDatabase extends RoomDatabase {
     }
 
 
+    /**
+     * Episode air dates moved from epoch millis to ISO-8601 strings, parsed at local midnight plus 12 hours like release dates were.
+     */
+    public static class FuzzyEpisodeAirDateMigration implements AutoMigrationSpec {
+
+        @Override
+        public void onPostMigrate(@NonNull SQLiteConnection connection) {
+            SQLite.execSQL(connection, "UPDATE show SET lastEpisodeAirDate = date(lastEpisodeAirDate / 1000, 'unixepoch') WHERE lastEpisodeAirDate IS NOT NULL");
+            SQLite.execSQL(connection, "UPDATE show SET nextEpisodeAirDate = date(nextEpisodeAirDate / 1000, 'unixepoch') WHERE nextEpisodeAirDate IS NOT NULL");
+        }
+
+    }
+
+
     public abstract MovieDao movieDao();
 
 
     public abstract ShowDao showDao();
 
 
-    public static AppDatabase getDatabase(Context context) {
+    public static synchronized AppDatabase getDatabase(Context context) {
         if (INSTANCE == null) {
             INSTANCE = Room.databaseBuilder(context, AppDatabase.class, "appdatabase")
-                           .fallbackToDestructiveMigration()
+                           .fallbackToDestructiveMigration(false)
                            .build();
         }
         return INSTANCE;

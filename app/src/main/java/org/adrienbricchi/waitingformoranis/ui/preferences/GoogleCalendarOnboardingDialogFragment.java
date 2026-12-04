@@ -33,7 +33,6 @@ import org.adrienbricchi.waitingformoranis.databinding.AddCalendarTutoBinding;
 import java.util.Optional;
 
 import static android.R.string.ok;
-import static android.app.Activity.RESULT_OK;
 import static org.adrienbricchi.waitingformoranis.R.string.settings_google_calendar_title;
 import static org.adrienbricchi.waitingformoranis.R.style.AppTheme;
 
@@ -42,7 +41,7 @@ public class GoogleCalendarOnboardingDialogFragment extends DialogFragment {
 
     static final String TAG = GoogleCalendarOnboardingDialogFragment.class.getSimpleName();
     static final String SHARED_PREFERENCES_SEEN_KEY = "google_calendar_onboarding_seen";
-    static final int REQUEST_CODE = 30115;
+    static final String REQUEST_KEY = "google_calendar_onboarding";
 
 
     // <editor-fold desc="LifeCycle">
@@ -52,7 +51,7 @@ public class GoogleCalendarOnboardingDialogFragment extends DialogFragment {
     public @NonNull Dialog onCreateDialog(Bundle savedInstanceState) {
 
         // Create the AlertDialog object and return it
-        AddCalendarTutoBinding binding = AddCalendarTutoBinding.inflate(LayoutInflater.from(getContext()), null, false);
+        AddCalendarTutoBinding binding = AddCalendarTutoBinding.inflate(requireActivity().getLayoutInflater(), null, false);
 
         // Use the Builder class for convenient dialog construction
         ContextThemeWrapper themeWrapper = new ContextThemeWrapper(getActivity(), AppTheme);
@@ -75,8 +74,9 @@ public class GoogleCalendarOnboardingDialogFragment extends DialogFragment {
                                  .putBoolean(SHARED_PREFERENCES_SEEN_KEY, true)
                                  .apply());
 
-        Optional.ofNullable(getTargetFragment())
-                .ifPresent(t -> t.onActivityResult(REQUEST_CODE, RESULT_OK, null));
+        if (isAdded()) {
+            getParentFragmentManager().setFragmentResult(REQUEST_KEY, Bundle.EMPTY);
+        }
 
         super.dismiss();
     }

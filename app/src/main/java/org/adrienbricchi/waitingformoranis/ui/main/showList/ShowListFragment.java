@@ -22,7 +22,6 @@ package org.adrienbricchi.waitingformoranis.ui.main.showList;
 import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;
-import android.os.Handler;
 import android.util.Log;
 import android.view.*;
 import androidx.annotation.NonNull;
@@ -41,12 +40,12 @@ import org.adrienbricchi.waitingformoranis.service.persistence.AppDatabase;
 import org.adrienbricchi.waitingformoranis.service.tmdb.TmdbService;
 import org.adrienbricchi.waitingformoranis.ui.main.MainActivity;
 import org.adrienbricchi.waitingformoranis.ui.main.SearchEventListener;
+import org.adrienbricchi.waitingformoranis.utils.BackgroundExecutor;
 
 import java.util.*;
 import java.util.stream.StreamSupport;
 
 import static android.content.Intent.ACTION_VIEW;
-import static android.os.Looper.getMainLooper;
 import static androidx.recyclerview.selection.ItemKeyProvider.SCOPE_MAPPED;
 import static androidx.recyclerview.selection.StorageStrategy.createStringStorage;
 import static java.util.stream.Collectors.toList;
@@ -91,7 +90,7 @@ public class ShowListFragment extends Fragment implements SearchEventListener {
     public void onViewCreated(@NonNull View view, Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        adapter = new ShowListAdapter(new ArrayList<>());
+        adapter = new ShowListAdapter();
 
         binding.showListRecyclerView.setHasFixedSize(true);
         binding.showListRecyclerView.setLayoutManager(new LinearLayoutManager(getContext()));
@@ -190,13 +189,13 @@ public class ShowListFragment extends Fragment implements SearchEventListener {
 
                                    @Override
                                    public int getPosition() {
-                                       return binding.showListRecyclerView.getChildViewHolder(v).getAdapterPosition();
+                                       return binding.showListRecyclerView.getChildViewHolder(v).getBindingAdapterPosition();
                                    }
 
 
                                    @Override
                                    public String getSelectionKey() {
-                                       return adapter.getDataSet().get(getPosition()).getId();
+                                       return adapter.getShowId(getPosition());
                                    }
 
                                })
@@ -216,9 +215,6 @@ public class ShowListFragment extends Fragment implements SearchEventListener {
                 // Inflate a menu resource providing context menu items
                 MenuInflater inflater = mode.getMenuInflater();
                 inflater.inflate(R.menu.action_mode, menu);
-
-                Optional.ofNullable(getActivity())
-                        .ifPresent(a -> a.getWindow().setStatusBarColor(getActivity().getColor(R.color.black)));
 
                 return true;
             }
@@ -248,10 +244,7 @@ public class ShowListFragment extends Fragment implements SearchEventListener {
 
                 if (item.getItemId() == R.id.select_all) {
 
-                    List<String> allIds = adapter.getDataSet().stream()
-                                                 .map(Show::getId)
-                                                 .collect(toList());
-                    adapter.getSelectionTracker().setItemsSelected(allIds, true);
+                    adapter.getSelectionTracker().setItemsSelected(adapter.getVisibleIds(), true);
 
                     return true;
                 }
@@ -290,9 +283,6 @@ public class ShowListFragment extends Fragment implements SearchEventListener {
             public void onDestroyActionMode(ActionMode mode) {
                 Log.i(LOG_TAG, "On destroy action mode");
                 adapter.getSelectionTracker().clearSelection();
-
-                Optional.ofNullable(getActivity())
-                        .ifPresent(a -> a.getWindow().setStatusBarColor(getActivity().getColor(R.color.statusBarColor)));
 
                 actionMode = null;
             }
@@ -339,12 +329,17 @@ public class ShowListFragment extends Fragment implements SearchEventListener {
 
     public void onSearchEvent(@NonNull String searchTerm) {
         adapter.setCurrentSearch(searchTerm);
-        adapter.notifyDataSetChanged();
+
+        Set<String> visibleIds = new HashSet<>(adapter.getVisibleIds());
+        List<String> hiddenSelectedIds = StreamSupport.stream(adapter.getSelectionTracker().getSelection().spliterator(), false)
+                                                      .filter(id -> !visibleIds.contains(id))
+                                                      .collect(toList());
+        adapter.getSelectionTracker().setItemsSelected(hiddenSelectedIds, false);
     }
 
 
     private void onPullToRefresh() {
-        new Thread(() -> {
+        BackgroundExecutor.execute(() -> {
 
             AppDatabase database = AppDatabase.getDatabase(getContext());
             Map<String, Show> oldShowsMap = database.showDao()
@@ -370,12 +365,10 @@ public class ShowListFragment extends Fragment implements SearchEventListener {
                                                    .map(t -> t.getShow(i))
                                                    .orElse(null))
                               .filter(Objects::nonNull)
-                              .peek(m -> new Handler(getMainLooper()).post(() -> {
+                              .peek(m -> BackgroundExecutor.postToMain(this, () -> {
                                   // Adding shows to the list,
                                   // on-the-fly, without going through the DB
-                                  adapter.getDataSet().add(adapter.getDataSet().size(), m);
-                                  binding.showListRecyclerView.getRecycledViewPool().clear();
-                                  adapter.notifyDataSetChanged();
+                                  adapter.addShow(m);
                                   // Notify the parent Activity
                                   Bundle result = new Bundle();
                                   result.putInt(FRAGMENT_RESULT_SHOWS_COUNT, adapter.getDataSet().size());
@@ -434,9 +427,9 @@ public class ShowListFragment extends Fragment implements SearchEventListener {
 
             refreshedShows.forEach(s -> database.showDao().update(s));
 
-            new Handler(getMainLooper()).post(this::refreshListFromDb);
+            BackgroundExecutor.postToMain(this, this::refreshListFromDb);
 
-        }).start();
+        });
     }
 
 
@@ -446,34 +439,31 @@ public class ShowListFragment extends Fragment implements SearchEventListener {
 
 
     private void refreshListFromDb(boolean disableSpinnerOnCompletion) {
-        new Thread(() -> {
+        BackgroundExecutor.execute(() -> {
 
             AppDatabase database = AppDatabase.getDatabase(getContext());
             List<Show> shows = database.showDao().getAll();
             shows.sort(SHOW_COMPARATOR);
 
-            adapter.getDataSet().clear();
-            adapter.getDataSet().addAll(shows);
+            BackgroundExecutor.postToMain(this, () -> {
 
-            new Handler(getMainLooper()).post(() -> {
+                adapter.setDataSet(shows);
 
                 Bundle result = new Bundle();
                 result.putInt(FRAGMENT_RESULT_SHOWS_COUNT, adapter.getDataSet().size());
                 getParentFragmentManager().setFragmentResult(FRAGMENT_REQUEST, result);
 
-                binding.showListRecyclerView.getRecycledViewPool().clear();
-                adapter.notifyDataSetChanged();
                 binding.showListSwipeRefreshLayout.setRefreshing(!disableSpinnerOnCompletion);
             });
 
-        }).start();
+        });
     }
 
 
     private void deleteShows(@NonNull Spliterator<String> showIdsIterator) {
         List<String> selectedIds = StreamSupport.stream(showIdsIterator, false).collect(toList());
 
-        new Thread(() -> {
+        BackgroundExecutor.execute(() -> {
 
             AppDatabase database = AppDatabase.getDatabase(getContext());
             CalendarService.init(getActivity())
@@ -485,9 +475,9 @@ public class ShowListFragment extends Fragment implements SearchEventListener {
                                                           database.showDao().remove(s.getId());
                                                       }));
 
-            new Handler(getMainLooper()).post(this::refreshListFromDb);
+            BackgroundExecutor.postToMain(this, this::refreshListFromDb);
 
-        }).start();
+        });
     }
 
 

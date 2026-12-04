@@ -17,25 +17,22 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-package org.adrienbricchi.waitingformoranis.utils;
+package android.text.format;
 
-import androidx.annotation.Keep;
-import androidx.navigation.fragment.NavHostFragment;
+import com.ibm.icu.text.DateTimePatternGenerator;
+
+import java.util.Locale;
 
 
 /**
- * For some reasons, <a href="https://developer.android.com/guide/navigation/navigation-getting-started">this tutorial</a>
- * Crashes randomly with a {@link ClassNotFoundException(NavHostFragment)}, here :
- * <code>
- *     <androidx.fragment.app.FragmentContainerView
- *         android:id="@+id/nav_host_fragment_container_view"
- *         android:name="androidx.navigation.fragment.NavHostFragment"
- * </code>
- * <p>
- * Even without minify nor Proguard enabled.
- * Creating a custom class here fix this error.
+ * Delegates to ICU4J, as the Android implementation does through its bundled {@code android.icu} copy.
  */
-@Keep
-public class CustomNavHostFragment extends NavHostFragment {
+@SuppressWarnings("unused")
+public class DateFormat {
+
+
+    public static String getBestDateTimePattern(Locale locale, String skeleton) {
+        return DateTimePatternGenerator.getInstance(locale).getBestPattern(skeleton);
+    }
 
 }

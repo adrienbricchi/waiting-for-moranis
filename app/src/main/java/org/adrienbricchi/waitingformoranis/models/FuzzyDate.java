@@ -20,6 +20,7 @@
 package org.adrienbricchi.waitingformoranis.models;
 
 import android.text.TextUtils;
+import android.text.format.DateFormat;
 import androidx.annotation.Keep;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -142,14 +143,14 @@ public class FuzzyDate implements Comparable<FuzzyDate> {
 
 
     /**
-     * @param style only applies to day-precise dates, a month is always spelled out and a year is just the year.
+     * @param style only applies to day-precise dates, a month uses the locale's numeric month and year pattern, and a year is just the year.
      */
     public @NonNull String format(@NonNull FormatStyle style, @NonNull Locale locale) {
         switch (getPrecision()) {
             case DAYS:
                 return DateTimeFormatter.ofLocalizedDate(style).withLocale(locale).format(value);
             case MONTHS:
-                return DateTimeFormatter.ofPattern("LLLL uuuu", locale).format(value);
+                return DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "yMM"), locale).format(value);
             default:
                 return value.toString();
         }
