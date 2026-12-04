@@ -90,5 +90,5 @@ This is the core business logic, and the best-tested part.
 ## Code Style
 
 - The `.idea` folder (code style included) is committed; auto-format modified files with it. No hook enforces it.
-- Every source file carries the AGPL-3.0-only copyright header (`Copyright (C) 2020-2025`, `SPDX-License-Identifier: AGPL-3.0-only`); copy it from an existing file.
+- Every source file carries the AGPL-3.0-only copyright header (`Copyright (C) 2020-2026`, `SPDX-License-Identifier: AGPL-3.0-only`); copy it from an existing file.
 - `lombok.config` disables `@ConstructorProperties` and `@Generated` annotations.
