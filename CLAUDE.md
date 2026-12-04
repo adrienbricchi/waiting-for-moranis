@@ -61,7 +61,8 @@ Layers under `app/src/main/java/org/adrienbricchi/waitingformoranis/`: `models/`
 
 ### TMDB (`service/tmdb`)
 
-- `TmdbService` wraps Volley with `utils/JacksonRequest` (typed Jackson deserialization into `TmdbMovie`, `TmdbShow`, `TmdbPage`, `TmdbError`), then maps TMDB DTOs to the Room models.
+- `TmdbService` calls TMDB with one shared OkHttp client and deserializes with Jackson into `TmdbMovie`, `TmdbShow`, `TmdbPage`, `TmdbError`, then maps TMDB DTOs to the Room models.
+  Searches are asynchronous with callbacks on the main thread; `refreshMovie` and `getShow` block, and run on worker threads.
 - A movie/show isn't re-fetched within 30 minutes of its last refresh (`DELAY_TIMEOUT_MS`).
 - API key: the user's own key from SharedPreferences (`tmdb_api_key`, set in Settings) takes precedence over `BuildConfig.TMDB_KEY`.
 

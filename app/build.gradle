@@ -109,7 +109,7 @@ dependencies {
     implementation libs.jackson.annotations
     implementation libs.jackson.databind
 
-    implementation libs.volley
+    implementation libs.okhttp
     implementation libs.glide
     implementation libs.play.services.oss.licenses
 
