@@ -244,10 +244,7 @@ public class ShowListFragment extends Fragment implements SearchEventListener {
 
                 if (item.getItemId() == R.id.select_all) {
 
-                    List<String> allIds = adapter.getDataSet().stream()
-                                                 .map(Show::getId)
-                                                 .collect(toList());
-                    adapter.getSelectionTracker().setItemsSelected(allIds, true);
+                    adapter.getSelectionTracker().setItemsSelected(adapter.getVisibleIds(), true);
 
                     return true;
                 }
@@ -332,6 +329,12 @@ public class ShowListFragment extends Fragment implements SearchEventListener {
 
     public void onSearchEvent(@NonNull String searchTerm) {
         adapter.setCurrentSearch(searchTerm);
+
+        Set<String> visibleIds = new HashSet<>(adapter.getVisibleIds());
+        List<String> hiddenSelectedIds = StreamSupport.stream(adapter.getSelectionTracker().getSelection().spliterator(), false)
+                                                      .filter(id -> !visibleIds.contains(id))
+                                                      .collect(toList());
+        adapter.getSelectionTracker().setItemsSelected(hiddenSelectedIds, false);
     }
 
 

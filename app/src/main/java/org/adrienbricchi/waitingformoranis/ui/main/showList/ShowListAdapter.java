@@ -162,6 +162,16 @@ public class ShowListAdapter extends ListAdapter<Show, ShowViewHolder> {
     }
 
 
+    /**
+     * Computed from the search, as the displayed list only updates once the asynchronous diff completes.
+     */
+    public @NonNull List<String> getVisibleIds() {
+        return getFilteredDataSet().stream()
+                                   .map(Show::getId)
+                                   .collect(toList());
+    }
+
+
     private @NonNull List<Show> getFilteredDataSet() {
 
         if (TextUtils.isEmpty(currentSearch)) {
@@ -175,10 +185,12 @@ public class ShowListAdapter extends ListAdapter<Show, ShowViewHolder> {
     }
 
 
+    /**
+     * @return null for a position outside the list, like the NO_POSITION of a row still animating out after a deletion.
+     */
     @Nullable String getShowId(int position) {
-        return Optional.ofNullable(getCurrentList().get(position))
-                       .map(Show::getId)
-                       .orElse(null);
+        List<Show> currentList = getCurrentList();
+        return ((position >= 0) && (position < currentList.size())) ? currentList.get(position).getId() : null;
     }
 
 
