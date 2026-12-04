@@ -44,3 +44,17 @@
 -dontwarn org.conscrypt.**
 -dontwarn org.bouncycastle.**
 -dontwarn org.openjsse.**
+
+# Shrink and optimize only: readable stack traces, and no renaming for Jackson's reflection to trip on
+-dontobfuscate
+
+# Jackson maps TMDB payloads and stored JSON onto these classes through reflection, generic signatures included
+-keepattributes Signature,InnerClasses,EnclosingMethod,RuntimeVisibleAnnotations,RuntimeVisibleParameterAnnotations,AnnotationDefault
+-keep class org.adrienbricchi.waitingformoranis.models.** { *; }
+-keep class org.adrienbricchi.waitingformoranis.service.tmdb.Tmdb* { *; }
+-keep class org.adrienbricchi.waitingformoranis.service.tmdb.Tmdb*$* { *; }
+-keep class * extends tools.jackson.core.type.TypeReference
+
+# Jackson only reads these JavaBeans annotations when present, Android has none
+-dontwarn java.beans.ConstructorProperties
+-dontwarn java.beans.Transient
