@@ -110,7 +110,7 @@ dependencies {
     implementation libs.jackson.databind
 
     implementation libs.volley
-    implementation libs.picasso
+    implementation libs.glide
     implementation libs.play.services.oss.licenses
 
     implementation libs.navigation.fragment
