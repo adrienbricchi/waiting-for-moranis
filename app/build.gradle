@@ -33,7 +33,7 @@ android {
 
     defaultConfig {
         applicationId = "org.adrienbricchi.waitingformoranis"
-        minSdk = 28
+        minSdk = 34
         targetSdk = 37
         versionCode = 1
         versionName = "develop"

@@ -24,13 +24,13 @@ import android.util.Log;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.room.TypeConverter;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.adrienbricchi.waitingformoranis.models.FuzzyDate;
 import org.adrienbricchi.waitingformoranis.models.Movie;
 import org.adrienbricchi.waitingformoranis.models.Release;
 import org.adrienbricchi.waitingformoranis.models.Show;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 
 import java.util.*;
 
@@ -117,7 +117,7 @@ public class CustomTypeConverters {
         try {
             return objectMapper.readValue(value, new TypeReference<List<Release>>() {});
         }
-        catch (JsonProcessingException e) {
+        catch (JacksonException e) {
             Log.w(LOG_TAG, getStackTraceString(e));
             return new ArrayList<>();
         }
@@ -131,7 +131,7 @@ public class CustomTypeConverters {
         try {
             return objectMapper.writeValueAsString(list);
         }
-        catch (JsonProcessingException e) {
+        catch (JacksonException e) {
             Log.w(LOG_TAG, getStackTraceString(e));
             return "[]";
         }
@@ -156,7 +156,7 @@ public class CustomTypeConverters {
         try {
             return objectMapper.readValue(value, new TypeReference<Set<Locale>>() {});
         }
-        catch (JsonProcessingException e) {
+        catch (JacksonException e) {
             Log.w(LOG_TAG, getStackTraceString(e));
             return emptySet();
         }
@@ -169,7 +169,7 @@ public class CustomTypeConverters {
         try {
             return objectMapper.writeValueAsString(map);
         }
-        catch (JsonProcessingException e) {
+        catch (JacksonException e) {
             Log.w(LOG_TAG, getStackTraceString(e));
             return "[]";
         }

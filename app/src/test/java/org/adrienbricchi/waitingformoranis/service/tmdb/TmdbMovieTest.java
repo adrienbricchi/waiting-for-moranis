@@ -19,11 +19,10 @@
 
 package org.adrienbricchi.waitingformoranis.service.tmdb;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.adrienbricchi.waitingformoranis.models.FuzzyDate;
 import org.adrienbricchi.waitingformoranis.models.Release;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.ObjectMapper;
 
 import static org.adrienbricchi.waitingformoranis.models.Release.Type.THEATRICAL;
 import static org.adrienbricchi.waitingformoranis.utils.ReleaseUtils.countryLocale;
@@ -196,7 +195,7 @@ public class TmdbMovieTest {
 
 
     @Test
-    public void parse() throws JsonProcessingException {
+    public void parse() {
         TmdbMovie movie = new ObjectMapper().readValue(TMDB_MOVIE_FULL_EXAMPLE, TmdbMovie.class);
 
         assertEquals("577922", movie.getId());

@@ -30,11 +30,12 @@ import com.android.volley.RequestQueue;
 import com.android.volley.Response;
 import com.android.volley.toolbox.RequestFuture;
 import com.android.volley.toolbox.Volley;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.adrienbricchi.waitingformoranis.models.Movie;
 import org.adrienbricchi.waitingformoranis.models.Show;
 import org.adrienbricchi.waitingformoranis.utils.JacksonRequest;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
 import java.util.*;
@@ -238,7 +239,7 @@ public class TmdbService {
                     TmdbError tmdbError = objectMapper.readValue(responseBody, TmdbError.class);
                     atomicError.set(tmdbError);
                 }
-                catch (IOException e) {
+                catch (IOException | JacksonException e) {
                     Log.w(LOG_TAG, e);
                 }
             }

@@ -19,12 +19,11 @@
 
 package org.adrienbricchi.waitingformoranis.models;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.adrienbricchi.waitingformoranis.service.persistence.CustomTypeConverters;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 
 import java.time.LocalDate;
 import java.time.Year;
@@ -169,7 +168,7 @@ public class FuzzyDateTest {
 
 
         @Test
-        public void serializesAsIsoString() throws JsonProcessingException {
+        public void serializesAsIsoString() {
             assertEquals("\"2027-03\"", objectMapper.writeValueAsString(FuzzyDate.parse("2027-03")));
         }
 
@@ -188,7 +187,7 @@ public class FuzzyDateTest {
 
 
         @Test
-        public void readsLegacyEpochMillis() throws JsonProcessingException {
+        public void readsLegacyEpochMillis() {
             List<Release> releases = objectMapper.readValue(
                     "[{\"type\":\"THEATRICAL\",\"date\":1594944000000,\"country\":\"_US\",\"description\":null}]",
                     new TypeReference<List<Release>>() {}
