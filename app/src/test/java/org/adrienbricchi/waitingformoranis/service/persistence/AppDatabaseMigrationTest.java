@@ -138,6 +138,64 @@ public class AppDatabaseMigrationTest {
     }
 
 
+    @Nested
+    class From16To17 {
+
+        @BeforeEach
+        public void migrate() throws IOException {
+            createSchema(16);
+
+            String insertShow = "INSERT INTO show (id, title, lastEpisodeAirDate, nextEpisodeAirDate, nextEpisodeNumber, isUpdateNeededInCalendar) VALUES (?, ?, ?, ?, ?, 0)";
+            execute(insertShow, "paris", "Game of Thrones", 1558260000000L, 1804158000000L, 3L);
+            execute(insertShow, "pagoPago", "Fallout", null, 1804201200000L, null);
+            execute(insertShow, "unknown", "Unknown", null, null, null);
+
+            new AppDatabase_AutoMigration_16_17_Impl().migrate(connection);
+        }
+
+
+        @Test
+        public void matchesExportedSchema() throws IOException {
+            assertSchema(17);
+        }
+
+
+        @Test
+        public void episodeAirDatesAreIsoText() {
+            assertEquals("2019-05-19", queryText("SELECT lastEpisodeAirDate FROM show WHERE id = 'paris'"));
+            assertEquals("2027-03-04", queryText("SELECT nextEpisodeAirDate FROM show WHERE id = 'paris'"));
+            assertEquals("text", queryText("SELECT typeof(nextEpisodeAirDate) FROM show WHERE id = 'paris'"));
+        }
+
+
+        @Test
+        public void westernmostTimeZoneKeepsItsDay() {
+            assertEquals("2027-03-04", queryText("SELECT nextEpisodeAirDate FROM show WHERE id = 'pagoPago'"));
+        }
+
+
+        @Test
+        public void unknownAirDateStaysNull() {
+            assertNull(queryText("SELECT lastEpisodeAirDate FROM show WHERE id = 'pagoPago'"));
+            assertNull(queryText("SELECT nextEpisodeAirDate FROM show WHERE id = 'unknown'"));
+        }
+
+
+        @Test
+        public void otherColumnsAreKept() {
+            assertEquals("Game of Thrones", queryText("SELECT title FROM show WHERE id = 'paris'"));
+            assertEquals("3", queryText("SELECT nextEpisodeNumber FROM show WHERE id = 'paris'"));
+        }
+
+
+        @Test
+        public void readsBackThroughTypeConverter() {
+            assertEquals(FuzzyDate.parse("2027-03-04"), new CustomTypeConverters().fromFuzzyDateString(queryText("SELECT nextEpisodeAirDate FROM show WHERE id = 'paris'")));
+        }
+
+    }
+
+
     private static JsonNode readSchema(int version) throws IOException {
         return new ObjectMapper().readTree(new File(SCHEMA_FOLDER, version + ".json")).get("database");
     }
