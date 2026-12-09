@@ -37,7 +37,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 
 /**
- * Runs the generated client, built against OkHttp 4, on the app's OkHttp.
+ * Runs the generated client on the app's OkHttp and Jackson.
  */
 public class TmdbClientTest {
 

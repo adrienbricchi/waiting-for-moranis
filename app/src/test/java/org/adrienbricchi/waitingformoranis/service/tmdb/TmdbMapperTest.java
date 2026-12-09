@@ -24,10 +24,9 @@ import org.adrienbricchi.waitingformoranis.models.Movie;
 import org.adrienbricchi.waitingformoranis.models.Show;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.themoviedb.client.JSON;
 import org.themoviedb.model.SearchMovie200Response;
 import org.themoviedb.model.SearchTv200Response;
-
-import java.io.IOException;
 
 import static org.adrienbricchi.waitingformoranis.models.Release.Type.*;
 import static org.junit.jupiter.api.Assertions.*;
@@ -40,10 +39,11 @@ public class TmdbMapperTest {
     class SearchMovie {
 
         @Test
-        public void mapsResult() throws IOException {
-            Movie movie = TmdbMapper.toMovie(SearchMovie200Response.fromJson(
+        public void mapsResult() {
+            Movie movie = TmdbMapper.toMovie(JSON.getMapper().readValue(
                     "{\"page\":1,\"results\":[{\"id\":577922,\"title\":\"Tenet\",\"poster_path\":\"/k68nPLbIST6NP96JmTxmZijEvCA.jpg\",\"release_date\":\"2020-07-15\"," +
-                            "\"a_field_missing_from_the_reference\":true}],\"total_pages\":1,\"total_results\":1}"
+                            "\"a_field_missing_from_the_reference\":true}],\"total_pages\":1,\"total_results\":1}",
+                    SearchMovie200Response.class
             ).getResults().get(0));
 
             assertEquals("577922", movie.getId());
@@ -55,8 +55,8 @@ public class TmdbMapperTest {
 
 
         @Test
-        public void emptyReleaseDateIsNull() throws IOException {
-            Movie movie = TmdbMapper.toMovie(SearchMovie200Response.fromJson("{\"results\":[{\"id\":1,\"release_date\":\"\"}]}").getResults().get(0));
+        public void emptyReleaseDateIsNull() {
+            Movie movie = TmdbMapper.toMovie(JSON.getMapper().readValue("{\"results\":[{\"id\":1,\"release_date\":\"\"}]}", SearchMovie200Response.class).getResults().get(0));
             assertNull(movie.getReleaseDate());
         }
 
@@ -67,9 +67,10 @@ public class TmdbMapperTest {
     class SearchShow {
 
         @Test
-        public void mapsResult() throws IOException {
-            Show show = TmdbMapper.toShow(SearchTv200Response.fromJson(
-                    "{\"page\":1,\"results\":[{\"id\":1399,\"name\":\"Game of Thrones\",\"poster_path\":\"/u3bZgnGQ9T01sWNhyveQz0wH0Hl.jpg\",\"first_air_date\":\"2011-04-17\"}]}"
+        public void mapsResult() {
+            Show show = TmdbMapper.toShow(JSON.getMapper().readValue(
+                    "{\"page\":1,\"results\":[{\"id\":1399,\"name\":\"Game of Thrones\",\"poster_path\":\"/u3bZgnGQ9T01sWNhyveQz0wH0Hl.jpg\",\"first_air_date\":\"2011-04-17\"}]}",
+                    SearchTv200Response.class
             ).getResults().get(0));
 
             assertEquals("1399", show.getId());

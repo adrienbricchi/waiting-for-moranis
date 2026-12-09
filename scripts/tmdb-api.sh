@@ -20,123 +20,51 @@
 
 set -euo pipefail
 
-readonly SPEC_URL="https://developer.themoviedb.org/openapi/tmdb-api.json"
-readonly GENERATOR_VERSION="7.28.0"
-readonly GENERATOR_URL="https://repo1.maven.org/maven2/org/openapitools/openapi-generator-cli/${GENERATOR_VERSION}/openapi-generator-cli-${GENERATOR_VERSION}.jar"
-readonly BASE_PACKAGE="org.themoviedb"
+readonly GENERATOR_IMAGE="openapitools/openapi-generator-cli:latest-release"
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 readonly ROOT
 readonly WORK="${ROOT}/build/openapi"
-readonly SPEC="${WORK}/tmdb-api.json"
-readonly GENERATOR_JAR="${WORK}/openapi-generator-cli-${GENERATOR_VERSION}.jar"
 readonly OUT="${WORK}/tmdb-api"
-readonly LIBS="${ROOT}/app/libs"
-
-usage() {
-  cat <<EOF
-Usage: scripts/tmdb-api.sh [--refresh]
-
-Downloads the TMDB OpenAPI reference, generates its Java client, and builds app/libs/tmdb-api-<version>-android.jar.
-
-  --refresh  Download the reference again if TMDB changed it since the local copy.
-EOF
-}
 
 die() {
   echo "error: $*" >&2
   exit 1
 }
 
-refresh=false
-while [[ $# -gt 0 ]]; do
-  case "$1" in
-    --refresh) refresh=true ;;
-    -h | --help) usage; exit 0 ;;
-    *) usage >&2; exit 2 ;;
-  esac
-  shift
-done
+[[ $# -eq 1 ]] || die "usage: scripts/tmdb-api.sh <tmdb-api.json>"
+spec="$(realpath "$1")"
+[[ -s "${spec}" ]] || die "${1} is missing or empty"
+jq --exit-status '(.openapi | startswith("3.")) and (.paths | length > 0)' "${spec}" >/dev/null || die "${1} is not an OpenAPI 3 document"
 
-for tool in curl jq java sha1sum; do
-  command -v "${tool}" >/dev/null || die "${tool} is required"
-done
+okhttp="$(sed -n 's/^okhttp *= *"\(.*\)"/\1/p' "${ROOT}/gradle/libs.versions.toml")"
+jackson="$(sed -n 's/^jackson *= *"\(.*\)"/\1/p' "${ROOT}/gradle/libs.versions.toml")"
+version="$(jq --raw-output '.info.version' "${spec}").$(date --utc --reference "${spec}" +%Y%m%d)"
 
-mkdir -p "${WORK}"
-tmp_files=()
-trap 'rm -f "${tmp_files[@]}"' EXIT
+rm -rf "${OUT}"
+mkdir -p "${OUT}"
+# The image's entrypoint is the generator itself, the user mapping keeps the generated files ours.
+${DOCKER:-docker} run --rm --pull always \
+  --user "$(id -u):$(id -g)" \
+  --volume "${spec}:/spec/tmdb-api.json:ro" \
+  --volume "${OUT}:/out" \
+  "${GENERATOR_IMAGE}" generate \
+  --input-spec /spec/tmdb-api.json \
+  --generator-name java \
+  --library okhttp \
+  --output /out \
+  --skip-validate-spec \
+  --api-package org.themoviedb.api \
+  --model-package org.themoviedb.model \
+  --invoker-package org.themoviedb.client \
+  --name-mappings _id=objectId \
+  --global-property apiTests=false,modelTests=false \
+  --additional-properties "hideGenerationTimestamp=true,openApiNullable=false,dateLibrary=java8,disallowAdditionalPropertiesIfNotPresent=false,serializationLibrary=jackson,useJackson3=true,generateInsecureTlsHook=false" \
+  2>&1 | grep --extended-regexp ' (WARN|ERROR) ' || true
+[[ -d "${OUT}/src/main/java" ]] || die "OpenAPI Generator produced no sources"
 
-# The local copy keeps the server's Last-Modified date as its mtime, it drives If-Modified-Since and the library version.
-download_spec() {
-  if [[ -s "${SPEC}" && "${refresh}" == false ]]; then
-    echo "Reusing ${SPEC#"${ROOT}/"}, pass --refresh to check for a newer one"
-    return
-  fi
-  local tmp
-  tmp="$(mktemp "${WORK}/tmdb-api.XXXXXX")"
-  tmp_files+=("${tmp}")
-  local condition=()
-  [[ -s "${SPEC}" ]] && condition=(--time-cond "${SPEC}")
-  echo "Downloading ${SPEC_URL}"
-  curl --fail --silent --show-error --location --retry 3 --remote-time "${condition[@]}" --output "${tmp}" "${SPEC_URL}"
-  if [[ ! -s "${tmp}" ]]; then
-    echo "TMDB reference unchanged since $(date --reference "${SPEC}" +%F)"
-    return
-  fi
-  jq --exit-status '(.openapi | startswith("3.")) and (.paths | length > 0)' "${tmp}" >/dev/null \
-    || die "${SPEC_URL} is not an OpenAPI 3 document, the previous copy is kept"
-  mv "${tmp}" "${SPEC}"
-}
-
-download_generator() {
-  [[ -s "${GENERATOR_JAR}" ]] && return
-  local tmp expected
-  tmp="$(mktemp "${WORK}/generator.XXXXXX")"
-  tmp_files+=("${tmp}")
-  echo "Downloading OpenAPI Generator ${GENERATOR_VERSION}"
-  curl --fail --silent --show-error --location --retry 3 --output "${tmp}" "${GENERATOR_URL}"
-  expected="$(curl --fail --silent --show-error --location "${GENERATOR_URL}.sha1")"
-  echo "${expected}  ${tmp}" | sha1sum --check --status || die "OpenAPI Generator checksum mismatch"
-  mv "${tmp}" "${GENERATOR_JAR}"
-}
-
-generate() {
-  rm -rf "${OUT}"
-  mkdir -p "${OUT}"
-  # The generated Gradle and Maven builds are outdated, write_build replaces them.
-  cat >"${OUT}/.openapi-generator-ignore" <<'EOF'
-build.gradle
-build.sbt
-settings.gradle
-gradle.properties
-gradle/**
-gradlew
-gradlew.bat
-pom.xml
-git_push.sh
-.travis.yml
-.github/**
-api/**
-src/main/AndroidManifest.xml
-EOF
-  java -jar "${GENERATOR_JAR}" generate \
-    --input-spec "${SPEC}" \
-    --generator-name java \
-    --library okhttp-gson \
-    --output "${OUT}" \
-    --skip-validate-spec \
-    --api-package "${BASE_PACKAGE}.api" \
-    --model-package "${BASE_PACKAGE}.model" \
-    --invoker-package "${BASE_PACKAGE}.client" \
-    --name-mappings _id=objectId \
-    --global-property apiTests=false,modelTests=false \
-    --additional-properties "hideGenerationTimestamp=true,openApiNullable=false,dateLibrary=java8,disallowAdditionalPropertiesIfNotPresent=false" \
-    2>&1 | grep --extended-regexp ' (WARN|ERROR) ' || true
-  [[ -d "${OUT}/src/main/java" ]] || die "OpenAPI Generator produced no sources"
-}
-
-write_build() {
-  cat >"${OUT}/settings.gradle" <<'EOF'
+# The generated Gradle build is outdated, replaced by this one.
+cat >"${OUT}/settings.gradle" <<'EOF'
 dependencyResolutionManagement {
     repositories {
         mavenCentral()
@@ -146,44 +74,33 @@ dependencyResolutionManagement {
 rootProject.name = 'tmdb-api'
 EOF
 
-  cat >"${OUT}/build.gradle" <<EOF
+cat >"${OUT}/build.gradle" <<EOF
 plugins {
     id 'java-library'
 }
 
-version = '${version}'
-
 tasks.withType(JavaCompile).configureEach {
-    options.release = 11
+    options.release = 17
     options.encoding = 'UTF-8'
 }
 
 tasks.named('jar') {
-    archiveFileName = "tmdb-api-\${version}-android.jar"
+    archiveFileName = 'tmdb-api-${version}-android.jar'
 }
 
 dependencies {
-    api 'com.squareup.okhttp3:okhttp:4.12.0'
-    api 'com.google.code.gson:gson:2.13.2'
-    implementation 'com.squareup.okhttp3:logging-interceptor:4.12.0'
-    implementation 'io.gsonfire:gson-fire:1.9.0'
+    api 'com.squareup.okhttp3:okhttp:${okhttp}'
+    api platform('tools.jackson:jackson-bom:${jackson}')
+    api 'tools.jackson.core:jackson-databind'
+    api 'com.fasterxml.jackson.core:jackson-annotations'
+    implementation 'com.squareup.okhttp3:logging-interceptor:${okhttp}'
     compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
     compileOnly 'jakarta.annotation:jakarta.annotation-api:1.3.5'
 }
 EOF
-}
 
-build() {
-  "${ROOT}/gradlew" --project-dir "${OUT}" --quiet jar
-  mkdir -p "${LIBS}"
-  rm -f "${LIBS}"/tmdb-api-*-android.jar
-  cp "${OUT}/build/libs/tmdb-api-${version}-android.jar" "${LIBS}/"
-  echo "Built app/libs/tmdb-api-${version}-android.jar"
-}
-
-download_spec
-download_generator
-version="$(jq --raw-output '.info.version' "${SPEC}").$(date --utc --reference "${SPEC}" +%Y%m%d)"
-generate
-write_build
-build
+"${ROOT}/gradlew" --project-dir "${OUT}" --quiet jar
+rm -f "${ROOT}"/app/libs/tmdb-api-*-android.jar
+mkdir -p "${ROOT}/app/libs"
+cp "${OUT}/build/libs/tmdb-api-${version}-android.jar" "${ROOT}/app/libs/"
+echo "Built app/libs/tmdb-api-${version}-android.jar"

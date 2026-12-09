@@ -29,9 +29,6 @@ import android.util.Log;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.preference.PreferenceManager;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonParseException;
-import com.google.gson.JsonParser;
 import okhttp3.OkHttpClient;
 import org.adrienbricchi.waitingformoranis.models.Movie;
 import org.adrienbricchi.waitingformoranis.models.Show;
@@ -39,8 +36,10 @@ import org.themoviedb.api.DefaultApi;
 import org.themoviedb.client.ApiCallback;
 import org.themoviedb.client.ApiClient;
 import org.themoviedb.client.ApiException;
+import org.themoviedb.client.JSON;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
 
-import java.io.IOException;
 import java.util.*;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -245,7 +244,7 @@ public class TmdbService {
             Log.w(LOG_TAG, format("getMovie failed id:%s status:%d", oldMovie.getId(), e.getCode()), e);
             return null;
         }
-        catch (IOException | RuntimeException e) {
+        catch (RuntimeException e) {
             Log.w(LOG_TAG, e);
             return null;
         }
@@ -275,7 +274,7 @@ public class TmdbService {
             Log.w(LOG_TAG, format("getShow failed id:%s status:%d", id, e.getCode()), e);
             return null;
         }
-        catch (IOException | RuntimeException e) {
+        catch (RuntimeException e) {
             Log.w(LOG_TAG, e);
             return null;
         }
@@ -297,10 +296,10 @@ public class TmdbService {
         }
 
         try {
-            JsonElement statusCode = JsonParser.parseString(e.getResponseBody()).getAsJsonObject().get("status_code");
-            return (statusCode != null) && statusCode.isJsonPrimitive() && (statusCode.getAsInt() == STATUS_CODE_RESOURCE_NOT_FOUND);
+            JsonNode statusCode = JSON.getMapper().readTree(e.getResponseBody()).get("status_code");
+            return (statusCode != null) && statusCode.isInt() && (statusCode.intValue() == STATUS_CODE_RESOURCE_NOT_FOUND);
         }
-        catch (JsonParseException | IllegalStateException | NumberFormatException ignored) {
+        catch (JacksonException ignored) {
             return false;
         }
     }

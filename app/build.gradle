@@ -106,8 +106,6 @@ dependencies {
     implementation libs.okhttp
     implementation fileTree(dir: 'libs', include: ['tmdb-api-*-android.jar'])
     implementation libs.okhttp.logging.interceptor
-    implementation libs.gson
-    implementation libs.gson.fire
     implementation libs.glide
     implementation libs.play.services.oss.licenses
 

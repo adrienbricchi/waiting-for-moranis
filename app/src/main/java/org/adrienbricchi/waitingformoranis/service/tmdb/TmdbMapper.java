@@ -29,7 +29,6 @@ import org.adrienbricchi.waitingformoranis.utils.ReleaseUtils;
 import org.themoviedb.client.JSON;
 import org.themoviedb.model.*;
 
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -63,7 +62,7 @@ class TmdbMapper {
     }
 
 
-    static @NonNull Movie toMovie(@NonNull MovieDetails200Response details) throws IOException {
+    static @NonNull Movie toMovie(@NonNull MovieDetails200Response details) {
         Movie movie = new Movie(String.valueOf(details.getId()));
         movie.setTitle(details.getTitle());
         movie.setImageUrl(coverUrl(details.getPosterPath()));
@@ -75,7 +74,7 @@ class TmdbMapper {
                                             .map(ReleaseUtils::countryLocale)
                                             .filter(Objects::nonNull)
                                             .collect(toSet()));
-        movie.setReleaseDates(toReleases(appended(details.getAdditionalProperty(APPENDED_RELEASE_DATES), MovieReleaseDates200Response::fromJson)));
+        movie.setReleaseDates(toReleases(appended(details.getAdditionalProperty(APPENDED_RELEASE_DATES), MovieReleaseDates200Response.class)));
         return movie;
     }
 
@@ -90,7 +89,7 @@ class TmdbMapper {
     }
 
 
-    static @NonNull Show toShow(@NonNull TvSeriesDetails200Response details) throws IOException {
+    static @NonNull Show toShow(@NonNull TvSeriesDetails200Response details) {
         Show show = new Show();
         show.setId(String.valueOf(details.getId()));
         show.setTitle(details.getName());
@@ -105,7 +104,7 @@ class TmdbMapper {
 
         // The reference types next_episode_to_air as a bare object, it has the same shape as last_episode_to_air.
         Optional<TvSeriesDetails200ResponseLastEpisodeToAir> next = Optional.ofNullable(
-                appended(details.getNextEpisodeToAir(), TvSeriesDetails200ResponseLastEpisodeToAir::fromJson));
+                appended(details.getNextEpisodeToAir(), TvSeriesDetails200ResponseLastEpisodeToAir.class));
         show.setNextEpisodeAirDate(next.map(TvSeriesDetails200ResponseLastEpisodeToAir::getAirDate).map(TmdbDates::parse).orElse(null));
         show.setNextEpisodeNumber(next.map(TvSeriesDetails200ResponseLastEpisodeToAir::getEpisodeNumber).orElse(null));
         show.setNextEpisodeSeasonNumber(next.map(TvSeriesDetails200ResponseLastEpisodeToAir::getSeasonNumber).orElse(null));
@@ -160,18 +159,11 @@ class TmdbMapper {
     }
 
 
-    private interface JsonReader<T> {
-
-        T fromJson(String json) throws IOException;
-
-    }
-
-
     /**
-     * Gson leaves the fields missing from the reference as plain maps, this reads one as the given generated model.
+     * Jackson leaves the fields missing from the reference as plain maps, this converts one to the given generated model.
      */
-    private static @Nullable <T> T appended(@Nullable Object value, @NonNull JsonReader<T> reader) throws IOException {
-        return (value == null) ? null : reader.fromJson(JSON.getGson().toJson(value));
+    private static @Nullable <T> T appended(@Nullable Object value, @NonNull Class<T> type) {
+        return (value == null) ? null : JSON.getMapper().convertValue(value, type);
     }
 
 }

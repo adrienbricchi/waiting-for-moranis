@@ -58,6 +58,6 @@
 -dontwarn java.beans.ConstructorProperties
 -dontwarn java.beans.Transient
 
-# The generated TMDB client maps payloads with Gson, through reflection on its models' fields
+# The generated TMDB client maps payloads with Jackson, through reflection on its models
 -keep class org.themoviedb.model.** { *; }
 -dontwarn javax.annotation.**

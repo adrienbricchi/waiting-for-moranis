@@ -62,7 +62,7 @@ Layers under `app/src/main/java/org/adrienbricchi/waitingformoranis/`: `models/`
 
 ### TMDB (`service/tmdb`)
 
-- `TmdbService` calls TMDB through `DefaultApi`, from the generated `app/libs/tmdb-api-*-android.jar` (`org.themoviedb.*`, Gson models), and `TmdbMapper` maps its models to the Room models.
+- `TmdbService` calls TMDB through `DefaultApi`, from the generated `app/libs/tmdb-api-*-android.jar` (`org.themoviedb.*`, Jackson 3 models), and `TmdbMapper` maps its models to the Room models.
   Regenerate the jar with `scripts/tmdb-api.sh`, never edit it; see the OpenAPI Generator chapter of `CONTRIBUTING.md`.
   Searches are asynchronous with callbacks on the main thread; `refreshMovie` and `getShow` block, and run on worker threads.
 - A movie/show isn't re-fetched within 30 minutes of its last refresh (`DELAY_TIMEOUT_MS`).
