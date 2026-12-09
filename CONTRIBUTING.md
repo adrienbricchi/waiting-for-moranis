@@ -25,7 +25,7 @@ No hook would reject a mis-formatted file for now... But if everything goes bana
 
 TMDB publishes the OpenAPI reference of its v3 API, the app calls it through a Java client generated from it, in `app/libs`.
 To regenerate it, run this block from the project root, with Docker and a JDK 17 to 24 for the generated project's Gradle 8 wrapper.
-The previous jar is only deleted once the new one is built, and the generated sources are deleted when the terminal closes:
+If the build fails, the block exits before touching `app/libs`, closing the terminal. The generated sources are deleted when the terminal closes:
 
 ```bash
 VERSION="3.$(date +%Y%m%d)"
@@ -47,9 +47,10 @@ sudo docker run --rm --pull always --user "$(id -u):$(id -g)" --volume "${WORK}:
 chmod +x "${WORK}/tmdb-api/gradlew"
 "${WORK}/tmdb-api/gradlew" --project-dir "${WORK}/tmdb-api" --quiet --no-daemon jar
 
-test -f "${WORK}/tmdb-api/build/libs/tmdb-api-${VERSION}.jar" && rm --force app/libs/tmdb-api-*-android.jar
+test -f "${WORK}/tmdb-api/build/libs/tmdb-api-${VERSION}.jar" || exit 1
+rm --force app/libs/tmdb-api-*-android.jar
 mv "${WORK}/tmdb-api/build/libs/tmdb-api-${VERSION}.jar" "app/libs/tmdb-api-${VERSION}-android.jar"
-test -f "app/libs/tmdb-api-${VERSION}-android.jar" && ln --symbolic --force "tmdb-api-${VERSION}-android.jar" app/libs/tmdb-api-android.jar
+ln --symbolic --force "tmdb-api-${VERSION}-android.jar" app/libs/tmdb-api-android.jar
 ```
 
 - `latest-release` is the newest stable generator, `latest` is a snapshot of its development branch.
