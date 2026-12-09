@@ -30,8 +30,10 @@ The previous jar is only deleted once the new one is built, and the generated so
 ```bash
 VERSION="3.$(date +%Y%m%d)"
 WORK="$(mktemp --directory)"
+
 trap 'rm -rf "${WORK}"' EXIT
 curl --fail --location --output "${WORK}/tmdb-api.json" https://developer.themoviedb.org/openapi/tmdb-api.json
+
 sudo docker run --rm --pull always --user "$(id -u):$(id -g)" --volume "${WORK}:/local" \
     openapitools/openapi-generator-cli:latest-release generate \
     --input-spec /local/tmdb-api.json --output /local/tmdb-api --skip-validate-spec \
@@ -41,7 +43,9 @@ sudo docker run --rm --pull always --user "$(id -u):$(id -g)" --volume "${WORK}:
     --name-mappings _id=objectId \
     --global-property apiTests=false,modelTests=false \
     --additional-properties hideGenerationTimestamp=true,openApiNullable=false,dateLibrary=java8,disallowAdditionalPropertiesIfNotPresent=false,serializationLibrary=jackson,useJackson3=true,generateInsecureTlsHook=false
-sh "${WORK}/tmdb-api/gradlew" --project-dir "${WORK}/tmdb-api" --quiet --no-daemon jar
+
+chmod +x "${WORK}/tmdb-api/gradlew"
+"${WORK}/tmdb-api/gradlew" --project-dir "${WORK}/tmdb-api" --quiet --no-daemon jar
 test -f "${WORK}/tmdb-api/build/libs/tmdb-api-${VERSION}.jar" && rm --force app/libs/tmdb-api-*-android.jar
 mv "${WORK}/tmdb-api/build/libs/tmdb-api-${VERSION}.jar" "app/libs/tmdb-api-${VERSION}-android.jar"
 ```
