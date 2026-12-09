@@ -46,6 +46,7 @@ sudo docker run --rm --pull always --user "$(id -u):$(id -g)" --volume "${WORK}:
 
 chmod +x "${WORK}/tmdb-api/gradlew"
 "${WORK}/tmdb-api/gradlew" --project-dir "${WORK}/tmdb-api" --quiet --no-daemon jar
+
 test -f "${WORK}/tmdb-api/build/libs/tmdb-api-${VERSION}.jar" && rm --force app/libs/tmdb-api-*-android.jar
 mv "${WORK}/tmdb-api/build/libs/tmdb-api-${VERSION}.jar" "app/libs/tmdb-api-${VERSION}-android.jar"
 ```
