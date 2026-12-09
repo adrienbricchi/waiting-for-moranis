@@ -23,22 +23,36 @@ No hook would reject a mis-formatted file for now... But if everything goes bana
 
 ## OpenAPI Generator
 
-TMDB publishes the OpenAPI reference of its v3 API, the app calls it through a Java client generated from it, in `app/libs`:
+TMDB publishes the OpenAPI reference of its v3 API, the app calls it through a Java client generated from it, in `app/libs`.
+To regenerate it, run this block from the project root, with Docker and a JDK 17 to 24 for the generated project's Gradle 8 wrapper.
+The previous jar is only deleted once the new one is built, and the generated sources are deleted when the terminal closes:
 
 ```bash
-mkdir --parents build/openapi
-curl --output build/openapi/tmdb-api.json --location https://developer.themoviedb.org/openapi/tmdb-api.json
-scripts/tmdb-api.sh build/openapi/tmdb-api.json
+VERSION="3.$(date +%Y%m%d)"
+WORK="$(mktemp --directory)"
+trap 'rm -rf "${WORK}"' EXIT
+curl --fail --location --output "${WORK}/tmdb-api.json" https://developer.themoviedb.org/openapi/tmdb-api.json
+sudo docker run --rm --pull always --user "$(id -u):$(id -g)" --volume "${WORK}:/local" \
+    openapitools/openapi-generator-cli:latest-release generate \
+    --input-spec /local/tmdb-api.json --output /local/tmdb-api --skip-validate-spec \
+    --generator-name java --library okhttp \
+    --artifact-id tmdb-api --artifact-version "${VERSION}" \
+    --api-package org.themoviedb.api --model-package org.themoviedb.model --invoker-package org.themoviedb.client \
+    --name-mappings _id=objectId \
+    --global-property apiTests=false,modelTests=false \
+    --additional-properties hideGenerationTimestamp=true,openApiNullable=false,dateLibrary=java8,disallowAdditionalPropertiesIfNotPresent=false,serializationLibrary=jackson,useJackson3=true,generateInsecureTlsHook=false
+sh "${WORK}/tmdb-api/gradlew" --project-dir "${WORK}/tmdb-api" --quiet --no-daemon jar
+test -f "${WORK}/tmdb-api/build/libs/tmdb-api-${VERSION}.jar" && rm --force app/libs/tmdb-api-*-android.jar
+mv "${WORK}/tmdb-api/build/libs/tmdb-api-${VERSION}.jar" "app/libs/tmdb-api-${VERSION}-android.jar"
 ```
 
-The script needs `jq`, a JDK and Docker. Prefix it with `DOCKER="sudo docker"` where Docker needs root.  
-It runs the official `openapitools/openapi-generator-cli:latest-release` image, with the `java` generator's `okhttp` library,
-on OkHttp and Jackson 3, at the versions of `gradle/libs.versions.toml`.
-It then builds `app/libs/tmdb-api-<version>-android.jar`, in the `org.themoviedb` packages, and deletes the generated sources.
-
-TMDB doesn't version the reference itself: its `info.version` is the API major version, `3`.
-The jar version appends the reference file's date to it, e.g. `tmdb-api-3.20261209-android.jar`.
-After a new download, remove the previous jar from git along with adding the new one.
+- `latest-release` is the newest stable generator, `latest` is a snapshot of its development branch.
+- The `okhttp` library generates the client on OkHttp 5 and Jackson 3, as the app.
+- `_id=objectId`: TV season details have both `_id` and `id`, which would generate the same Java field.
+- `disallowAdditionalPropertiesIfNotPresent=false` keeps the fields missing from the reference instead of rejecting them,
+  `append_to_response=release_dates` is read from there.
+- `generateInsecureTlsHook=false` leaves out the trust-all TLS manager lint flags.
+- TMDB doesn't version the reference itself: its `info.version` is the API major version, `3`, the jar version appends the download date to it.
 
 `TmdbService` calls TMDB through the jar's `DefaultApi`, and `TmdbMapper` maps its models onto the app's `Movie` and `Show`.
 A jar file dependency doesn't bring its own dependencies: `app/build.gradle` declares OkHttp's `logging-interceptor` next to it.
@@ -46,7 +60,6 @@ A jar file dependency doesn't bring its own dependencies: `app/build.gradle` dec
 
 The client authenticates with a v4 API read access token, from https://www.themoviedb.org/settings/api.
 The build reads it as `TMDB_READ_ACCESS_TOKEN` from `apikey.properties`, and users can set their own in the Settings.
-Unknown JSON fields land in each model's additional properties: `append_to_response=release_dates` is read from there.
 
 
 ## Unit tests
