@@ -104,7 +104,7 @@ dependencies {
     implementation libs.jackson.databind
 
     implementation libs.okhttp
-    implementation fileTree(dir: 'libs', include: ['tmdb-api-*-android.jar'])
+    implementation files('libs/tmdb-api-android.jar')
     implementation libs.okhttp.logging.interceptor
     implementation libs.glide
     implementation libs.play.services.oss.licenses

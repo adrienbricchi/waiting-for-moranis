@@ -49,6 +49,7 @@ chmod +x "${WORK}/tmdb-api/gradlew"
 
 test -f "${WORK}/tmdb-api/build/libs/tmdb-api-${VERSION}.jar" && rm --force app/libs/tmdb-api-*-android.jar
 mv "${WORK}/tmdb-api/build/libs/tmdb-api-${VERSION}.jar" "app/libs/tmdb-api-${VERSION}-android.jar"
+test -f "app/libs/tmdb-api-${VERSION}-android.jar" && ln --symbolic --force "tmdb-api-${VERSION}-android.jar" app/libs/tmdb-api-android.jar
 ```
 
 - `latest-release` is the newest stable generator, `latest` is a snapshot of its development branch.
@@ -60,6 +61,7 @@ mv "${WORK}/tmdb-api/build/libs/tmdb-api-${VERSION}.jar" "app/libs/tmdb-api-${VE
 - TMDB doesn't version the reference itself: its `info.version` is the API major version, `3`, the jar version appends the download date to it.
 
 `TmdbService` calls TMDB through the jar's `DefaultApi`, and `TmdbMapper` maps its models onto the app's `Movie` and `Show`.
+`app/build.gradle` depends on the `app/libs/tmdb-api-android.jar` symlink, the block points it at the new jar.
 A jar file dependency doesn't bring its own dependencies: `app/build.gradle` declares OkHttp's `logging-interceptor` next to it.
 `TmdbClientTest` runs the client against a `MockWebServer`.
 
