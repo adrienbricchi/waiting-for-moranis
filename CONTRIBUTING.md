@@ -34,7 +34,7 @@ scripts/tmdb-api.sh build/openapi/tmdb-api.json
 The script needs `jq`, a JDK and Docker. Prefix it with `DOCKER="sudo docker"` where Docker needs root.  
 It runs the official `openapitools/openapi-generator-cli:latest-release` image, with the `java` generator's `okhttp` library,
 on OkHttp and Jackson 3, at the versions of `gradle/libs.versions.toml`.
-It then builds `app/libs/tmdb-api-<version>-android.jar`, in the `org.themoviedb` packages.
+It then builds `app/libs/tmdb-api-<version>-android.jar`, in the `org.themoviedb` packages, and deletes the generated sources.
 
 TMDB doesn't version the reference itself: its `info.version` is the API major version, `3`.
 The jar version appends the reference file's date to it, e.g. `tmdb-api-3.20261209-android.jar`.

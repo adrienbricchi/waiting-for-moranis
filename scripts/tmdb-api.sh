@@ -43,6 +43,7 @@ version="$(jq --raw-output '.info.version' "${spec}").$(date --utc --reference "
 
 rm -rf "${OUT}"
 mkdir -p "${OUT}"
+trap 'rm -rf "${OUT}"' EXIT
 # The image's entrypoint is the generator itself, the user mapping keeps the generated files ours.
 ${DOCKER:-docker} run --rm --pull always \
   --user "$(id -u):$(id -g)" \
