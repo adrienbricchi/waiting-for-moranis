@@ -48,14 +48,16 @@
 # Shrink and optimize only: readable stack traces, and no renaming for Jackson's reflection to trip on
 -dontobfuscate
 
-# Jackson maps TMDB payloads and stored JSON onto these classes through reflection, generic signatures included
+# Jackson maps stored JSON onto these classes through reflection, generic signatures included
 -keepattributes Signature,InnerClasses,EnclosingMethod,RuntimeVisibleAnnotations,RuntimeVisibleParameterAnnotations,AnnotationDefault
 -keep class org.adrienbricchi.waitingformoranis.models.** { *; }
--keep class org.adrienbricchi.waitingformoranis.service.tmdb.Tmdb* { *; }
--keep class org.adrienbricchi.waitingformoranis.service.tmdb.Tmdb*$* { *; }
 -keep,allowobfuscation,allowshrinking class tools.jackson.core.type.TypeReference
 -keep,allowobfuscation,allowshrinking class * extends tools.jackson.core.type.TypeReference
 
 # Jackson only reads these JavaBeans annotations when present, Android has none
 -dontwarn java.beans.ConstructorProperties
 -dontwarn java.beans.Transient
+
+# The generated TMDB client maps payloads with Gson, through reflection on its models' fields
+-keep class org.themoviedb.model.** { *; }
+-dontwarn javax.annotation.**

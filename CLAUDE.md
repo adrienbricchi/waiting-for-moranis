@@ -47,7 +47,7 @@ CI (`.github/workflows/android-ci.yml`) runs `test` then `lint` on pushes/PRs to
   Add a stub there, under the framework package, when another framework utility needs real behavior.
 - `AppDatabaseMigrationTest` runs Room's generated auto-migrations on an in-memory bundled SQLite (`sqlite-bundled-jvm`), from the schema JSONs in `app/schemas`.
   Add a `@Nested` class there for every new migration.
-- Current coverage: Jackson deserialization of TMDB payloads (`service/tmdb/*Test`), `FuzzyDate`, `Release`, `ReleaseUtils`, and the database migrations.
+- Current coverage: TMDB payloads parsed by the generated models and mapped by `TmdbMapper` (`service/tmdb/*Test`), `FuzzyDate`, `Release`, `ReleaseUtils`, and the database migrations.
 
 ## Architecture
 
@@ -62,7 +62,8 @@ Layers under `app/src/main/java/org/adrienbricchi/waitingformoranis/`: `models/`
 
 ### TMDB (`service/tmdb`)
 
-- `TmdbService` calls TMDB with one shared OkHttp client and deserializes with Jackson into `TmdbMovie`, `TmdbShow`, `TmdbPage`, `TmdbError`, then maps TMDB DTOs to the Room models.
+- `TmdbService` calls TMDB through `DefaultApi`, from the generated `app/libs/tmdb-api-*-android.jar` (`org.themoviedb.*`, Gson models), and `TmdbMapper` maps its models to the Room models.
+  Regenerate the jar with `scripts/tmdb-api.sh`, never edit it; see the OpenAPI Generator chapter of `CONTRIBUTING.md`.
   Searches are asynchronous with callbacks on the main thread; `refreshMovie` and `getShow` block, and run on worker threads.
 - A movie/show isn't re-fetched within 30 minutes of its last refresh (`DELAY_TIMEOUT_MS`).
 - API key: the user's own key from SharedPreferences (`tmdb_api_key`, set in Settings) takes precedence over `BuildConfig.TMDB_KEY`.

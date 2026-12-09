@@ -96,6 +96,7 @@ dependencies {
     testImplementation libs.room.testing
     testImplementation libs.sqlite.bundled.jvm
     testImplementation libs.icu4j
+    testImplementation libs.mockwebserver
 
     implementation platform(libs.jackson.bom)
     implementation libs.jackson.core
@@ -103,6 +104,10 @@ dependencies {
     implementation libs.jackson.databind
 
     implementation libs.okhttp
+    implementation fileTree(dir: 'libs', include: ['tmdb-api-*-android.jar'])
+    implementation libs.okhttp.logging.interceptor
+    implementation libs.gson
+    implementation libs.gson.fire
     implementation libs.glide
     implementation libs.play.services.oss.licenses
 

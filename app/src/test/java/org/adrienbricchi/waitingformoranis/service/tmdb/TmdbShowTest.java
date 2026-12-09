@@ -20,8 +20,11 @@
 package org.adrienbricchi.waitingformoranis.service.tmdb;
 
 import org.adrienbricchi.waitingformoranis.models.FuzzyDate;
+import org.adrienbricchi.waitingformoranis.models.Show;
 import org.junit.jupiter.api.Test;
-import tools.jackson.databind.ObjectMapper;
+import org.themoviedb.model.TvSeriesDetails200Response;
+
+import java.io.IOException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -240,8 +243,8 @@ public class TmdbShowTest {
 
 
     @Test
-    public void parse() {
-        TmdbShow tvShow = new ObjectMapper().readValue(TMDB_SHOW_FULL_EXAMPLE, TmdbShow.class);
+    public void parse() throws IOException {
+        Show tvShow = TmdbMapper.toShow(TvSeriesDetails200Response.fromJson(TMDB_SHOW_FULL_EXAMPLE));
 
         assertEquals("1399", tvShow.getId());
         assertEquals("https://image.tmdb.org/t/p/w154/u3bZgnGQ9T01sWNhyveQz0wH0Hl.jpg", tvShow.getImageUrl());
@@ -252,11 +255,10 @@ public class TmdbShowTest {
 
 
     @Test
-    public void farJanuaryFirstNextEpisodeIsTheYear() {
-        TmdbShow tvShow = new ObjectMapper().readValue(
-                "{\"id\":1399,\"next_episode_to_air\":{\"air_date\":\"2099-01-01\",\"episode_number\":1,\"season_number\":9}}",
-                TmdbShow.class
-        );
+    public void farJanuaryFirstNextEpisodeIsTheYear() throws IOException {
+        Show tvShow = TmdbMapper.toShow(TvSeriesDetails200Response.fromJson(
+                "{\"id\":1399,\"next_episode_to_air\":{\"air_date\":\"2099-01-01\",\"episode_number\":1,\"season_number\":9}}"
+        ));
 
         assertEquals(FuzzyDate.parse("2099"), tvShow.getNextEpisodeAirDate());
         assertEquals(1, tvShow.getNextEpisodeNumber());

@@ -43,16 +43,15 @@ It needs `curl`, `jq` and a JDK, and:
 TMDB doesn't version the reference itself: its `info.version` is the API major version, `3`.
 The library version appends the reference's `Last-Modified` date to it, e.g. `tmdb-api-3.20260323-android.jar`.
 
-A jar file dependency doesn't bring its own dependencies, so the app declares them next to it:
+`TmdbService` calls TMDB through the jar's `DefaultApi`, and `TmdbMapper` maps its models onto the app's `Movie` and `Show`.
+A jar file dependency doesn't bring its own dependencies, so `app/build.gradle` declares them next to it:
+OkHttp's `logging-interceptor`, Gson and Gson Fire.
 
-```groovy
-implementation fileTree(dir: 'libs', include: ['tmdb-api-*-android.jar'])
-implementation 'com.squareup.okhttp3:logging-interceptor:4.12.0'
-implementation 'com.google.code.gson:gson:2.13.2'
-implementation 'io.gsonfire:gson-fire:1.9.0'
-```
+The generated client is built against OkHttp 4, and runs on the app's OkHttp 5: `TmdbClientTest` checks it against a `MockWebServer`.
+The client authenticates with a v4 read access token, the app adds its v3 `api_key` to every request instead.
+Unknown JSON fields land in each model's additional properties: `append_to_response=release_dates` is read from there.
 
-The generated client targets OkHttp 4: it uses OkHttp internals that may break with the OkHttp 5 the app is on.
+After a `--refresh` that changed the version, remove the previous jar from git along with adding the new one.
 
 
 ## Unit tests

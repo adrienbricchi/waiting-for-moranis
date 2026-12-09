@@ -130,7 +130,7 @@ EOF
     --invoker-package "${BASE_PACKAGE}.client" \
     --name-mappings _id=objectId \
     --global-property apiTests=false,modelTests=false \
-    --additional-properties "hideGenerationTimestamp=true,openApiNullable=false,dateLibrary=java8" \
+    --additional-properties "hideGenerationTimestamp=true,openApiNullable=false,dateLibrary=java8,disallowAdditionalPropertiesIfNotPresent=false" \
     2>&1 | grep --extended-regexp ' (WARN|ERROR) ' || true
   [[ -d "${OUT}/src/main/java" ]] || die "OpenAPI Generator produced no sources"
 }

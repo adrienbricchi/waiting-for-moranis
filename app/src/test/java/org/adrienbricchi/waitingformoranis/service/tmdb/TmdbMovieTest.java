@@ -20,9 +20,12 @@
 package org.adrienbricchi.waitingformoranis.service.tmdb;
 
 import org.adrienbricchi.waitingformoranis.models.FuzzyDate;
+import org.adrienbricchi.waitingformoranis.models.Movie;
 import org.adrienbricchi.waitingformoranis.models.Release;
 import org.junit.jupiter.api.Test;
-import tools.jackson.databind.ObjectMapper;
+import org.themoviedb.model.MovieDetails200Response;
+
+import java.io.IOException;
 
 import static org.adrienbricchi.waitingformoranis.models.Release.Type.THEATRICAL;
 import static org.adrienbricchi.waitingformoranis.utils.ReleaseUtils.countryLocale;
@@ -195,8 +198,8 @@ public class TmdbMovieTest {
 
 
     @Test
-    public void parse() {
-        TmdbMovie movie = new ObjectMapper().readValue(TMDB_MOVIE_FULL_EXAMPLE, TmdbMovie.class);
+    public void parse() throws IOException {
+        Movie movie = TmdbMapper.toMovie(MovieDetails200Response.fromJson(TMDB_MOVIE_FULL_EXAMPLE));
 
         assertEquals("577922", movie.getId());
         assertEquals("https://image.tmdb.org/t/p/w154/k68nPLbIST6NP96JmTxmZijEvCA.jpg", movie.getImageUrl());

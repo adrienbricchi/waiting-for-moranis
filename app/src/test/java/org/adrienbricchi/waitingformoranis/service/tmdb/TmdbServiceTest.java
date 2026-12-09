@@ -21,8 +21,12 @@ package org.adrienbricchi.waitingformoranis.service.tmdb;
 
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.themoviedb.client.ApiException;
+
+import java.util.Map;
 
 import static org.adrienbricchi.waitingformoranis.service.tmdb.TmdbService.isRecentlyRefreshed;
+import static org.adrienbricchi.waitingformoranis.service.tmdb.TmdbService.isResourceNotFound;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -64,6 +68,49 @@ public class TmdbServiceTest {
         @Test
         public void requestedHoursAgoIsNotRecent() {
             assertFalse(isRecentlyRefreshed(LAST_REQUEST, LAST_REQUEST + 5 * THIRTY_MINUTES));
+        }
+
+    }
+
+
+    @Nested
+    class IsResourceNotFound {
+
+        private static final String RESOURCE_NOT_FOUND_BODY = "" +
+                "{" +
+                "  \"success\":false," +
+                "  \"status_code\":34," +
+                "  \"status_message\":\"The resource you requested could not be found.\"" +
+                "}";
+
+
+        @Test
+        public void notFoundWithStatusCode34IsNotFound() {
+            assertTrue(isResourceNotFound(new ApiException(404, Map.of(), RESOURCE_NOT_FOUND_BODY)));
+        }
+
+
+        @Test
+        public void notFoundWithAnotherStatusCodeIsNot() {
+            assertFalse(isResourceNotFound(new ApiException(404, Map.of(), "{\"success\":false,\"status_code\":6}")));
+        }
+
+
+        @Test
+        public void otherHttpStatusIsNot() {
+            assertFalse(isResourceNotFound(new ApiException(401, Map.of(), RESOURCE_NOT_FOUND_BODY)));
+        }
+
+
+        @Test
+        public void nonJsonBodyIsNot() {
+            assertFalse(isResourceNotFound(new ApiException(404, Map.of(), "<html>Not Found</html>")));
+        }
+
+
+        @Test
+        public void emptyBodyIsNot() {
+            assertFalse(isResourceNotFound(new ApiException(404, Map.of(), "")));
         }
 
     }

@@ -28,29 +28,30 @@ import android.util.Log;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.preference.PreferenceManager;
-import okhttp3.Call;
-import okhttp3.Callback;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonParseException;
+import com.google.gson.JsonParser;
+import okhttp3.HttpUrl;
 import okhttp3.OkHttpClient;
-import okhttp3.Request;
-import okhttp3.Response;
 import org.adrienbricchi.waitingformoranis.models.Movie;
 import org.adrienbricchi.waitingformoranis.models.Show;
-import tools.jackson.core.JacksonException;
-import tools.jackson.core.type.TypeReference;
-import tools.jackson.databind.ObjectMapper;
+import org.themoviedb.api.DefaultApi;
+import org.themoviedb.client.ApiCallback;
+import org.themoviedb.client.ApiClient;
+import org.themoviedb.client.ApiException;
 
 import java.io.IOException;
 import java.util.*;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 import static java.lang.String.format;
 import static java.lang.System.currentTimeMillis;
+import static java.util.stream.Collectors.toList;
 import static org.adrienbricchi.waitingformoranis.BuildConfig.TMDB_KEY;
-
+import static org.adrienbricchi.waitingformoranis.service.tmdb.TmdbMapper.APPENDED_RELEASE_DATES;
 
 public class TmdbService {
-
-    public static final String COVER_URL = "https://image.tmdb.org/t/p/w154%s";
 
     private static final String LOG_TAG = "TmdbService";
 
@@ -59,20 +60,17 @@ public class TmdbService {
 
     private static final Map<String, Long> sDelaySinceLastRequest = new HashMap<>();
     private static final Long DELAY_TIMEOUT_MS = 30 * 60 * 1000L;
+    private static final int STATUS_CODE_RESOURCE_NOT_FOUND = 34;
 
     private static final String SHARED_PREFERENCES_TMDB_API_KEY = "tmdb_api_key";
 
     private static final String HTTPS = "https";
-    private static final String API_URL = "api.themoviedb.org";
     private static final String WEB_URL = "www.themoviedb.org";
-    private static final String API_VERSION = "3";
 
-    private static final String PATH_SEARCH = "search";
     private static final String PATH_MOVIE = "movie";
     private static final String PATH_TV = "tv";
     private static final String PATH_EDIT = "edit";
     private static final String PATH_SEASON = "season";
-    private static final String PATH_RELEASE_DATES = "release_dates";
 
     private static final String PATH_QUERY_ACTIVE_NAV_ITEM = "active_nav_item";
     private static final String PATH_QUERY_RELEASE_INFORMATION = "release_information";
@@ -80,13 +78,10 @@ public class TmdbService {
     private static final String PATH_QUERY_SEASONS = "seasons";
 
     private static final String API_KEY_PARAM = "api_key";
-    private static final String LANGUAGE_PARAM = "language";
-    private static final String QUERY_PARAM = "query";
-    private static final String APPEND_TO_RESPONSE_PARAM = "append_to_response";
 
 
     private @NonNull final Context context;
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private @NonNull final DefaultApi api;
 
 
     // <editor-fold desc="Constructor">
@@ -101,6 +96,11 @@ public class TmdbService {
 
     private TmdbService(@NonNull Context context) {
         this.context = context;
+        this.api = new DefaultApi(new ApiClient(HTTP_CLIENT.newBuilder().addInterceptor(chain -> {
+            // The generated client sends a v4 read access token, the app's keys are v3 API keys.
+            HttpUrl url = chain.request().url().newBuilder().addQueryParameter(API_KEY_PARAM, getPrivateApiKey().orElse(TMDB_KEY)).build();
+            return chain.proceed(chain.request().newBuilder().url(url).build());
+        }).build()));
     }
 
 
@@ -168,32 +168,32 @@ public class TmdbService {
     public void searchMovie(@NonNull String searchTerm,
                             @NonNull Consumer<List<? extends Movie>> onSuccess,
                             @NonNull Consumer<Exception> onError) {
-
-        String url = new Uri.Builder()
-                .scheme(HTTPS).authority(API_URL)
-                .appendPath(API_VERSION).appendPath(PATH_SEARCH).appendPath(PATH_MOVIE)
-                .appendQueryParameter(API_KEY_PARAM, getPrivateApiKey().orElse(TMDB_KEY))
-                .appendQueryParameter(LANGUAGE_PARAM, Locale.getDefault().toLanguageTag())
-                .appendQueryParameter(QUERY_PARAM, searchTerm)
-                .build().toString();
-
-        enqueue(url, new TypeReference<TmdbPage<TmdbMovie>>() {}, page -> onSuccess.accept(page.getResults()), onError);
+        try {
+            api.searchMovieAsync(searchTerm, null, language(), null, null, null, null, mainThreadCallback(
+                    page -> page.getResults().stream().map(TmdbMapper::toMovie).collect(toList()),
+                    onSuccess,
+                    onError
+            ));
+        }
+        catch (ApiException e) {
+            onError.accept(e);
+        }
     }
 
 
     public void searchShow(@NonNull String searchTerm,
                            @NonNull Consumer<List<? extends Show>> onSuccess,
                            @NonNull Consumer<Exception> onError) {
-
-        String url = new Uri.Builder()
-                .scheme(HTTPS).authority(API_URL)
-                .appendPath(API_VERSION).appendPath(PATH_SEARCH).appendPath(PATH_TV)
-                .appendQueryParameter(API_KEY_PARAM, getPrivateApiKey().orElse(TMDB_KEY))
-                .appendQueryParameter(LANGUAGE_PARAM, Locale.getDefault().toLanguageTag())
-                .appendQueryParameter(QUERY_PARAM, searchTerm)
-                .build().toString();
-
-        enqueue(url, new TypeReference<TmdbPage<TmdbShow>>() {}, page -> onSuccess.accept(page.getResults()), onError);
+        try {
+            api.searchTvAsync(searchTerm, null, null, language(), null, null, mainThreadCallback(
+                    page -> page.getResults().stream().map(TmdbMapper::toShow).collect(toList()),
+                    onSuccess,
+                    onError
+            ));
+        }
+        catch (ApiException e) {
+            onError.accept(e);
+        }
     }
 
 
@@ -211,36 +211,24 @@ public class TmdbService {
             return null;
         }
 
-        String url = new Uri.Builder()
-                .scheme(HTTPS).authority(API_URL)
-                .appendPath(API_VERSION).appendPath(PATH_MOVIE).appendPath(oldMovie.getId())
-                .appendQueryParameter(APPEND_TO_RESPONSE_PARAM, PATH_RELEASE_DATES)
-                .appendQueryParameter(API_KEY_PARAM, getPrivateApiKey().orElse(TMDB_KEY))
-                .appendQueryParameter(LANGUAGE_PARAM, Locale.getDefault().toLanguageTag())
-                .build().toString();
+        try {
+            Movie movie = TmdbMapper.toMovie(api.movieDetails(Integer.valueOf(oldMovie.getId()), APPENDED_RELEASE_DATES, language()));
+            Log.d(LOG_TAG, format("getMovie successful id:%s title:%s", movie.getId(), movie.getTitle()));
+            sDelaySinceLastRequest.put(movie.getId(), currentTimeMillis());
+            return movie;
+        }
+        catch (ApiException e) {
 
-        Log.v(LOG_TAG, url);
-
-        try (Response response = HTTP_CLIENT.newCall(new Request.Builder().url(url).build()).execute()) {
-            String body = response.body().string();
-
-            if (response.code() == 404 && readError(body).filter(e -> e.getStatusCode() == 34).isPresent()) {
+            if (isResourceNotFound(e)) {
                 Log.w(LOG_TAG, format("getMovie deleted from IMDB id:%s title:%s", oldMovie.getId(), oldMovie.getTitle()));
                 oldMovie.setProductionStatus(Movie.Status.CANCELED);
                 return oldMovie;
             }
 
-            if (!response.isSuccessful()) {
-                Log.w(LOG_TAG, format("getMovie failed id:%s status:%d", oldMovie.getId(), response.code()));
-                return null;
-            }
-
-            Movie movie = objectMapper.readValue(body, TmdbMovie.class);
-            Log.d(LOG_TAG, format("getMovie successful id:%s title:%s", movie.getId(), movie.getTitle()));
-            sDelaySinceLastRequest.put(movie.getId(), currentTimeMillis());
-            return movie;
+            Log.w(LOG_TAG, format("getMovie failed id:%s status:%d", oldMovie.getId(), e.getCode()), e);
+            return null;
         }
-        catch (IOException | JacksonException e) {
+        catch (IOException | RuntimeException e) {
             Log.w(LOG_TAG, e);
             return null;
         }
@@ -261,30 +249,42 @@ public class TmdbService {
             return null;
         }
 
-        String url = new Uri.Builder()
-                .scheme(HTTPS).authority(API_URL)
-                .appendPath(API_VERSION).appendPath(PATH_TV).appendPath(id)
-                .appendQueryParameter(APPEND_TO_RESPONSE_PARAM, PATH_RELEASE_DATES)
-                .appendQueryParameter(API_KEY_PARAM, getPrivateApiKey().orElse(TMDB_KEY))
-                .appendQueryParameter(LANGUAGE_PARAM, Locale.getDefault().toLanguageTag())
-                .build().toString();
-
-        Log.v(LOG_TAG, url);
-
-        try (Response response = HTTP_CLIENT.newCall(new Request.Builder().url(url).build()).execute()) {
-
-            if (!response.isSuccessful()) {
-                Log.w(LOG_TAG, format("getShow failed id:%s status:%d", id, response.code()));
-                return null;
-            }
-
-            TmdbShow tmdbShow = objectMapper.readValue(response.body().string(), TmdbShow.class);
-            sDelaySinceLastRequest.put(tmdbShow.getId(), currentTimeMillis());
-            return tmdbShow;
+        try {
+            Show show = TmdbMapper.toShow(api.tvSeriesDetails(Integer.valueOf(id), null, language()));
+            sDelaySinceLastRequest.put(show.getId(), currentTimeMillis());
+            return show;
         }
-        catch (IOException | JacksonException e) {
+        catch (ApiException e) {
+            Log.w(LOG_TAG, format("getShow failed id:%s status:%d", id, e.getCode()), e);
+            return null;
+        }
+        catch (IOException | RuntimeException e) {
             Log.w(LOG_TAG, e);
             return null;
+        }
+    }
+
+
+    private static @NonNull String language() {
+        return Locale.getDefault().toLanguageTag();
+    }
+
+
+    /**
+     * TMDB answers a 404 with its own status code 34 when the movie was deleted.
+     */
+    static boolean isResourceNotFound(@NonNull ApiException e) {
+
+        if ((e.getCode() != 404) || TextUtils.isEmpty(e.getResponseBody())) {
+            return false;
+        }
+
+        try {
+            JsonElement statusCode = JsonParser.parseString(e.getResponseBody()).getAsJsonObject().get("status_code");
+            return (statusCode != null) && statusCode.isJsonPrimitive() && (statusCode.getAsInt() == STATUS_CODE_RESOURCE_NOT_FOUND);
+        }
+        catch (JsonParseException | IllegalStateException | NumberFormatException ignored) {
+            return false;
         }
     }
 
@@ -292,41 +292,37 @@ public class TmdbService {
     /**
      * Callbacks run on the main thread.
      */
-    private <T> void enqueue(@NonNull String url, @NonNull TypeReference<T> type, @NonNull Consumer<T> onSuccess, @NonNull Consumer<Exception> onError) {
-
-        HTTP_CLIENT.newCall(new Request.Builder().url(url).build()).enqueue(new Callback() {
+    private static @NonNull <T, R> ApiCallback<T> mainThreadCallback(@NonNull Function<T, R> mapper,
+                                                                      @NonNull Consumer<? super R> onSuccess,
+                                                                      @NonNull Consumer<Exception> onError) {
+        return new ApiCallback<>() {
 
             @Override
-            public void onFailure(@NonNull Call call, @NonNull IOException e) {
+            public void onFailure(ApiException e, int statusCode, Map<String, List<String>> responseHeaders) {
                 MAIN_HANDLER.post(() -> onError.accept(e));
             }
 
 
             @Override
-            public void onResponse(@NonNull Call call, @NonNull Response response) {
-                try (response) {
-                    if (!response.isSuccessful()) {
-                        throw new IOException(format("TMDB responded %d to %s", response.code(), call.request().url().encodedPath()));
-                    }
-                    T result = objectMapper.readValue(response.body().string(), type);
-                    MAIN_HANDLER.post(() -> onSuccess.accept(result));
+            public void onSuccess(T result, int statusCode, Map<String, List<String>> responseHeaders) {
+                try {
+                    R mapped = mapper.apply(result);
+                    MAIN_HANDLER.post(() -> onSuccess.accept(mapped));
                 }
-                catch (IOException | JacksonException e) {
+                catch (RuntimeException e) {
                     MAIN_HANDLER.post(() -> onError.accept(e));
                 }
             }
 
-        });
-    }
+
+            @Override
+            public void onUploadProgress(long bytesWritten, long contentLength, boolean done) {}
 
 
-    private @NonNull Optional<TmdbError> readError(@NonNull String body) {
-        try {
-            return Optional.ofNullable(objectMapper.readValue(body, TmdbError.class));
-        }
-        catch (JacksonException e) {
-            return Optional.empty();
-        }
+            @Override
+            public void onDownloadProgress(long bytesRead, long contentLength, boolean done) {}
+
+        };
     }
 
 

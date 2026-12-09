@@ -7,6 +7,8 @@ icu4j = "77.1"
 sqlite-bundled = "2.7.1"
 jackson = "3.3.0"
 okhttp = "5.5.1"
+gson = "2.15.0"
+gson-fire = "1.9.0"
 glide = "5.0.10"
 play-services-oss-licenses = "17.5.3"
 fragment = "1.9.1"
@@ -35,6 +37,10 @@ jackson-core = { module = "tools.jackson.core:jackson-core" }
 jackson-annotations = { module = "com.fasterxml.jackson.core:jackson-annotations" }
 jackson-databind = { module = "tools.jackson.core:jackson-databind" }
 okhttp = { module = "com.squareup.okhttp3:okhttp", version.ref = "okhttp" }
+mockwebserver = { module = "com.squareup.okhttp3:mockwebserver3", version.ref = "okhttp" }
+okhttp-logging-interceptor = { module = "com.squareup.okhttp3:logging-interceptor", version.ref = "okhttp" }
+gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
+gson-fire = { module = "io.gsonfire:gson-fire", version.ref = "gson-fire" }
 glide = { module = "com.github.bumptech.glide:glide", version.ref = "glide" }
 play-services-oss-licenses = { module = "com.google.android.gms:play-services-oss-licenses", version.ref = "play-services-oss-licenses" }
 fragment = { module = "androidx.fragment:fragment", version.ref = "fragment" }
