@@ -25,14 +25,14 @@ No hook would reject a mis-formatted file for now... But if everything goes bana
 
 TMDB publishes the OpenAPI reference of its v3 API, the app calls it through a Java client generated from it, in `app/libs`.
 To regenerate it, run this block from the project root, with Docker and a JDK 17 to 24 for the generated project's Gradle 8 wrapper.
-If the build fails, the block exits before touching `app/libs`, closing the terminal. The generated sources are deleted when the terminal closes:
+If the download or the build fails, the block exits before touching `app/libs`, closing the terminal. The generated sources are deleted when the terminal closes:
 
 ```bash
 VERSION="3.$(date +%Y%m%d)"
 WORK="$(mktemp --directory)"
 
 trap 'rm -rf "${WORK}"' EXIT
-curl --fail --location --output "${WORK}/tmdb-api.json" https://developer.themoviedb.org/openapi/tmdb-api.json
+curl --fail --location --output "${WORK}/tmdb-api.json" https://developer.themoviedb.org/openapi/tmdb-api.json || exit 1
 
 sudo docker run --rm --pull always --user "$(id -u):$(id -g)" --volume "${WORK}:/local" \
     openapitools/openapi-generator-cli:latest-release generate \
