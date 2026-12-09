@@ -35,7 +35,7 @@ trap 'rm -rf "${WORK}"' EXIT
 curl --fail --location --output "${WORK}/tmdb-api.json" https://developer.themoviedb.org/openapi/tmdb-api.json || exit 1
 
 sudo docker run --rm --pull always --user "$(id -u):$(id -g)" --volume "${WORK}:/local" \
-    openapitools/openapi-generator-cli:latest-release generate \
+    docker.io/openapitools/openapi-generator-cli:latest-release generate \
     --input-spec /local/tmdb-api.json --output /local/tmdb-api --skip-validate-spec \
     --generator-name java --library okhttp \
     --artifact-id tmdb-api --artifact-version "${VERSION}" \
