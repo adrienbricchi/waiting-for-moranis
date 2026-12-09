@@ -26,8 +26,8 @@ No hook would reject a mis-formatted file for now... But if everything goes bana
 TMDB publishes the OpenAPI reference of its v3 API, the app calls it through a Java client generated from it, in `app/libs`:
 
 ```bash
-mkdir -p build/openapi
-wget -O build/openapi/tmdb-api.json https://developer.themoviedb.org/openapi/tmdb-api.json
+mkdir --parents build/openapi
+curl --output build/openapi/tmdb-api.json --location https://developer.themoviedb.org/openapi/tmdb-api.json
 scripts/tmdb-api.sh build/openapi/tmdb-api.json
 ```
 
