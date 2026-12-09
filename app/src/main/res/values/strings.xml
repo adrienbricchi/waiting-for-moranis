@@ -71,8 +71,8 @@
     <string name="about">About</string>
     <string name="app_copyright">Copyright © 2020\nLicensed under the terms of the Affero GNU General Public License v3+</string>
 
-    <string name="settings_tmdb_key_title">TMDB API key</string>
-    <string name="settings_tmdb_key_summary">Set your own, if the general key is limited</string>
+    <string name="settings_tmdb_key_title">TMDB API read access token</string>
+    <string name="settings_tmdb_key_summary">Set your own, if the general one is limited</string>
     <string name="settings_isbndb_key_title">ISBNdb API key</string>
     <string name="settings_isbndb_key_summary">Mandatory to unlock the books\nNot yet implemented</string>
     <string name="settings_google_calendar_title">Google Calendar</string>

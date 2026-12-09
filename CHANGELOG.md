@@ -7,6 +7,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [Unreleased]
+### Changed
+- TMDB personal API key replaced by a read access token, a key set in the Settings has to be set again as a token
+
 ## [1.6.0](https://github.com/adrienbricchi/waiting-for-moranis/releases/tag/1.6.0) - 2026-12-04
 ### Added
 - Year-only announcements, entered on TMDB as January 1st

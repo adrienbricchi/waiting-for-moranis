@@ -20,6 +20,7 @@
 package org.adrienbricchi.waitingformoranis.service.tmdb;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
@@ -31,7 +32,6 @@ import androidx.preference.PreferenceManager;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
-import okhttp3.HttpUrl;
 import okhttp3.OkHttpClient;
 import org.adrienbricchi.waitingformoranis.models.Movie;
 import org.adrienbricchi.waitingformoranis.models.Show;
@@ -48,7 +48,7 @@ import java.util.function.Function;
 import static java.lang.String.format;
 import static java.lang.System.currentTimeMillis;
 import static java.util.stream.Collectors.toList;
-import static org.adrienbricchi.waitingformoranis.BuildConfig.TMDB_KEY;
+import static org.adrienbricchi.waitingformoranis.BuildConfig.TMDB_READ_ACCESS_TOKEN;
 import static org.adrienbricchi.waitingformoranis.service.tmdb.TmdbMapper.APPENDED_RELEASE_DATES;
 
 public class TmdbService {
@@ -62,7 +62,8 @@ public class TmdbService {
     private static final Long DELAY_TIMEOUT_MS = 30 * 60 * 1000L;
     private static final int STATUS_CODE_RESOURCE_NOT_FOUND = 34;
 
-    private static final String SHARED_PREFERENCES_TMDB_API_KEY = "tmdb_api_key";
+    private static final String SHARED_PREFERENCES_TMDB_READ_ACCESS_TOKEN = "tmdb_read_access_token";
+    private static final String SHARED_PREFERENCES_LEGACY_TMDB_API_KEY = "tmdb_api_key";
 
     private static final String HTTPS = "https";
     private static final String WEB_URL = "www.themoviedb.org";
@@ -77,7 +78,7 @@ public class TmdbService {
     private static final String PATH_QUERY_EPISODES = "episodes";
     private static final String PATH_QUERY_SEASONS = "seasons";
 
-    private static final String API_KEY_PARAM = "api_key";
+    private static final String BEARER = "Bearer";
 
 
     private @NonNull final Context context;
@@ -96,11 +97,27 @@ public class TmdbService {
 
     private TmdbService(@NonNull Context context) {
         this.context = context;
-        this.api = new DefaultApi(new ApiClient(HTTP_CLIENT.newBuilder().addInterceptor(chain -> {
-            // The generated client sends a v4 read access token, the app's keys are v3 API keys.
-            HttpUrl url = chain.request().url().newBuilder().addQueryParameter(API_KEY_PARAM, getPrivateApiKey().orElse(TMDB_KEY)).build();
-            return chain.proceed(chain.request().newBuilder().url(url).build());
-        }).build()));
+        removeLegacyApiKey();
+        this.api = new DefaultApi(newApiClient(HTTP_CLIENT, getPrivateReadAccessToken().orElse(TMDB_READ_ACCESS_TOKEN)));
+    }
+
+
+    static @NonNull ApiClient newApiClient(@NonNull OkHttpClient httpClient, @NonNull String readAccessToken) {
+        ApiClient apiClient = new ApiClient(httpClient);
+        apiClient.setApiKeyPrefix(BEARER);
+        apiClient.setApiKey(readAccessToken);
+        return apiClient;
+    }
+
+
+    /**
+     * Earlier versions stored a v3 API key from the Settings, TMDB now gets a v4 read access token.
+     */
+    private void removeLegacyApiKey() {
+        SharedPreferences preferences = PreferenceManager.getDefaultSharedPreferences(context.getApplicationContext());
+        if (preferences.contains(SHARED_PREFERENCES_LEGACY_TMDB_API_KEY)) {
+            preferences.edit().remove(SHARED_PREFERENCES_LEGACY_TMDB_API_KEY).apply();
+        }
     }
 
 
@@ -146,22 +163,22 @@ public class TmdbService {
     }
 
 
-    public void setPrivateApiKey(@Nullable String apiKey) {
+    public void setPrivateReadAccessToken(@Nullable String readAccessToken) {
 
-        if (TextUtils.isEmpty(apiKey)) {
-            apiKey = null;
+        if (TextUtils.isEmpty(readAccessToken)) {
+            readAccessToken = null;
         }
 
         PreferenceManager.getDefaultSharedPreferences(context.getApplicationContext())
                          .edit()
-                         .putString(SHARED_PREFERENCES_TMDB_API_KEY, apiKey)
+                         .putString(SHARED_PREFERENCES_TMDB_READ_ACCESS_TOKEN, readAccessToken)
                          .apply();
     }
 
 
-    public @NonNull Optional<String> getPrivateApiKey() {
+    public @NonNull Optional<String> getPrivateReadAccessToken() {
         return Optional.ofNullable(PreferenceManager.getDefaultSharedPreferences(context.getApplicationContext())
-                                                    .getString(SHARED_PREFERENCES_TMDB_API_KEY, null));
+                                                    .getString(SHARED_PREFERENCES_TMDB_READ_ACCESS_TOKEN, null));
     }
 
 

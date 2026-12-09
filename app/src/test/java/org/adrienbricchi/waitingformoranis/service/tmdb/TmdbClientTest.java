@@ -78,6 +78,23 @@ public class TmdbClientTest {
 
 
     @Test
+    public void readAccessTokenIsSentAsBearer() throws ApiException, InterruptedException {
+        server.enqueue(new MockResponse.Builder()
+                               .code(200)
+                               .addHeader("Content-Type", "application/json")
+                               .body("{\"id\":1}")
+                               .build());
+
+        new DefaultApi(TmdbService.newApiClient(new OkHttpClient(), "read-access-token").setBasePath(api.getApiClient().getBasePath()))
+                .movieDetails(1, null, null);
+
+        RecordedRequest request = server.takeRequest();
+        assertEquals("Bearer read-access-token", request.getHeaders().get("Authorization"));
+        assertNull(request.getUrl().queryParameter("api_key"));
+    }
+
+
+    @Test
     public void errorKeepsStatusAndBody() {
         server.enqueue(new MockResponse.Builder()
                                .code(404)

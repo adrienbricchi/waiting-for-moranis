@@ -63,14 +63,14 @@ public class SettingsFragment extends PreferenceFragmentCompat {
 
                     p.setOnPreferenceClickListener(preference -> {
                         TmdbService.init(getActivity())
-                                   .flatMap(TmdbService::getPrivateApiKey)
+                                   .flatMap(TmdbService::getPrivateReadAccessToken)
                                    .ifPresent(p::setText);
                         return false;
                     });
 
                     p.setOnPreferenceChangeListener((preference, newValue) -> {
                         TmdbService.init(getActivity())
-                                   .ifPresent(t -> t.setPrivateApiKey(String.valueOf(newValue)));
+                                   .ifPresent(t -> t.setPrivateReadAccessToken(String.valueOf(newValue)));
                         return false;
                     });
                 });

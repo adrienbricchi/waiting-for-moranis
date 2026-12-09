@@ -48,7 +48,8 @@ A jar file dependency doesn't bring its own dependencies, so `app/build.gradle` 
 OkHttp's `logging-interceptor`, Gson and Gson Fire.
 
 The generated client is built against OkHttp 4, and runs on the app's OkHttp 5: `TmdbClientTest` checks it against a `MockWebServer`.
-The client authenticates with a v4 read access token, the app adds its v3 `api_key` to every request instead.
+The client authenticates with a v4 API read access token, from https://www.themoviedb.org/settings/api.
+The build reads it as `TMDB_READ_ACCESS_TOKEN` from `apikey.properties`, and users can set their own in the Settings.
 Unknown JSON fields land in each model's additional properties: `append_to_response=release_dates` is read from there.
 
 After a `--refresh` that changed the version, remove the previous jar from git along with adding the new one.

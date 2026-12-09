@@ -18,7 +18,7 @@ using The Movie Database (TMDB) API, and optionally mirrors them as all-day even
 `apikey.properties` must exist at the project root, or Gradle configuration fails (it's read with `FileInputStream`, and is gitignored):
 
 ```
-TMDB_KEY=your_tmdb_api_key
+TMDB_READ_ACCESS_TOKEN=your_tmdb_api_read_access_token
 ```
 
 Any dummy value is enough to build and run unit tests, as CI does. Lombok needs the IDE plugin and annotation processing enabled.
@@ -66,7 +66,9 @@ Layers under `app/src/main/java/org/adrienbricchi/waitingformoranis/`: `models/`
   Regenerate the jar with `scripts/tmdb-api.sh`, never edit it; see the OpenAPI Generator chapter of `CONTRIBUTING.md`.
   Searches are asynchronous with callbacks on the main thread; `refreshMovie` and `getShow` block, and run on worker threads.
 - A movie/show isn't re-fetched within 30 minutes of its last refresh (`DELAY_TIMEOUT_MS`).
-- API key: the user's own key from SharedPreferences (`tmdb_api_key`, set in Settings) takes precedence over `BuildConfig.TMDB_KEY`.
+- Auth: a v4 API read access token, sent as `Authorization: Bearer`, from TMDB's Settings → API page.
+  The user's own token from SharedPreferences (`tmdb_read_access_token`, set in Settings) takes precedence over `BuildConfig.TMDB_READ_ACCESS_TOKEN`.
+  The v3 key earlier versions stored under `tmdb_api_key` is deleted on startup.
 
 ### Release date resolution
 
